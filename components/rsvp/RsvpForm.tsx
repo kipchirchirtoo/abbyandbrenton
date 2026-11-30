@@ -11,6 +11,7 @@ import InvitationCard from './InvitationCard';
 type PartyGuest = { key: string; fullName: string; category: 'adult' | 'child'; dietary: string };
 type Props = { guest: GuestInfo | null };
 
+const addDays = (iso: string, n: number) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);
 const kes = (n: number) => `KES ${n.toLocaleString('en-KE')}`;
 let counter = 0;
 const nextKey = () => `g${++counter}`;
@@ -55,6 +56,8 @@ export default function RsvpForm({ guest }: Props) {
   const total = 1 + party.length;
   const adults = 1 + party.filter((g) => g.category === 'adult').length;
   const children = party.filter((g) => g.category === 'child').length;
+  const stayNights = nightsBetween(checkIn, checkOut);
+  const maxStayNights = Math.max(1, Math.min(14, nightsBetween(checkIn, stay.maxDate)));
   const estimate = needStay === 'yes' ? estimateStay(roomType, units, nightsBetween(checkIn, checkOut)) : null;
 
   const whatsapp = useMemo(() => {
@@ -294,10 +297,16 @@ export default function RsvpForm({ guest }: Props) {
                   </div>
                 </div>
 
-                <div className="rf-two">
+                <div className="rf-three">
                   <div>
                     <label htmlFor="f-stay-checkIn">Check-in</label>
-                    <input id="f-stay-checkIn" className={invalid('stay-checkIn')} type="date" min={stay.minDate} max={stay.maxDate} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
+                    <input id="f-stay-checkIn" className={invalid('stay-checkIn')} type="date" min={stay.minDate} max={stay.maxDate} value={checkIn} onChange={(e) => { const v = e.target.value; setCheckIn(v); if (v) setCheckOut(addDays(v, Math.max(1, stayNights))); }} />
+                  </div>
+                  <div>
+                    <label htmlFor="f-stay-nights">Number of nights</label>
+                    <select id="f-stay-nights" value={Math.min(Math.max(stayNights, 1), maxStayNights)} onChange={(e) => setCheckOut(addDays(checkIn, Number(e.target.value)))}>
+                      {Array.from({ length: maxStayNights }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} night{n === 1 ? '' : 's'}</option>)}
+                    </select>
                   </div>
                   <div>
                     <label htmlFor="f-stay-checkOut">Check-out</label>

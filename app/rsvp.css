@@ -181,3 +181,6 @@
 .inv-card section.inv-qr{margin-top:20px}
 .inv-card footer.inv-foot{margin-top:20px}
 .inv-card .inv-foot p{color:#7d5a5a}
+
+.rf-three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+@media (max-width:640px){.rf-three{grid-template-columns:1fr}}

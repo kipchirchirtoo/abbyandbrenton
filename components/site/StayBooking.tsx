@@ -16,6 +16,7 @@ type Props = {
 };
 
 const kes = (n: number) => `KES ${n.toLocaleString('en-KE')}`;
+const addDays = (iso: string, n: number) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);
 const dayNumber = (iso: string) => Math.round(Date.parse(iso + 'T00:00:00Z') / 86_400_000);
 
 export default function StayBooking(p: Props) {
@@ -48,6 +49,7 @@ export default function StayBooking(p: Props) {
   const chosen = flat.find((x) => x.hotel.id === hotelId && x.room.id === roomId) ?? flat[0];
   const nights = Math.max(0, dayNumber(checkOut) - dayNumber(checkIn));
   const count = Math.min(rooms, Math.max(1, chosen.room.left ?? 20));
+  const maxNights = Math.max(1, Math.min(14, dayNumber(p.maxDate) - dayNumber(checkIn)));
   const total = nights > 0 ? chosen.room.pricePerNight * count * nights : 0;
 
   function choose(hid: string, rid: string) {
@@ -187,7 +189,15 @@ export default function StayBooking(p: Props) {
         <h3>{chosen.hotel.name} · {chosen.room.name}</h3>
 
         <div className="two">
-          <div><label htmlFor="bin">Check-in</label><input id="bin" type="date" value={checkIn} min={p.minDate} max={p.maxDate} onChange={(e) => setCheckIn(e.target.value)} required /></div>
+          <div><label htmlFor="bin">Check-in</label><input id="bin" type="date" value={checkIn} min={p.minDate} max={p.maxDate} onChange={(e) => { const v = e.target.value; setCheckIn(v); if (v) setCheckOut(addDays(v, Math.max(1, nights))); }} required /></div>
+          <div>
+            <label htmlFor="bnights">Number of nights</label>
+            <select id="bnights" value={Math.min(Math.max(nights, 1), maxNights)} onChange={(e) => setCheckOut(addDays(checkIn, Number(e.target.value)))}>
+              {Array.from({ length: maxNights }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} night{n === 1 ? '' : 's'}</option>)}
+            </select>
+          </div>
+        </div>
+        <div className="two">
           <div><label htmlFor="bout">Check-out</label><input id="bout" type="date" value={checkOut} min={checkIn || p.minDate} max={p.maxDate} onChange={(e) => setCheckOut(e.target.value)} required /></div>
         </div>
         <div className="two">
