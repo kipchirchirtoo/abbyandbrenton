@@ -2,7 +2,7 @@ import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { generateInvitationToken, hashInvitationToken, isWellFormedToken } from '@/lib/invitations/tokens';
-import { estimateStay, type RsvpSubmission } from '@/lib/rsvp/validation';
+import { estimateStay, nightsBetween, type RsvpSubmission } from '@/lib/rsvp/validation';
 import { isWellFormedQr } from '@/lib/rsvp/qr';
 import { roomsLeft } from '@/lib/bookings';
 
@@ -128,7 +128,7 @@ const newReference = () => {
 export async function createRsvp(sub: RsvpSubmission, opts: { guestId?: string | null }) {
   let stayPayload: Record<string, unknown> | null = null;
   if (sub.stay) {
-    const est = estimateStay(sub.stay.roomType, sub.stay.units);
+    const est = estimateStay(sub.stay.roomType, sub.stay.units, nightsBetween(sub.stay.checkIn, sub.stay.checkOut));
     if (!est) throw new RsvpError('unavailable', 'Unknown accommodation type.');
     const left = (await roomsLeft(sub.stay.roomType, { fresh: true }).catch(() => ({} as Record<string, number>)))[sub.stay.roomType];
     if (left !== undefined && left < sub.stay.units) {
@@ -144,7 +144,7 @@ export async function createRsvp(sub: RsvpSubmission, opts: { guestId?: string |
       occupant_names: sub.stay.occupantNames,
       special_requests: sub.stay.requests,
       unit_price: est.unitPrice,
-      estimated_amount: est.amount, // price × units, deliberately NOT × nights
+      estimated_amount: est.amount, // price × units × nights
     };
   }
 

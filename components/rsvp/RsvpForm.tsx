@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { stay } from '@/lib/content';
 import { COUNTRY_CODES, MAX_PARTY, RSVP_DEADLINE_LABEL } from '@/lib/rsvp/config';
-import { estimateStay, normalizePhone, parseSubmission, stayRooms } from '@/lib/rsvp/validation';
+import { estimateStay, nightsBetween, normalizePhone, parseSubmission, stayRooms } from '@/lib/rsvp/validation';
 import type { SubmitResult } from '@/lib/rsvp/types';
 import type { GuestInfo } from '@/lib/types';
 import InvitationCard from './InvitationCard';
@@ -55,7 +55,7 @@ export default function RsvpForm({ guest }: Props) {
   const total = 1 + party.length;
   const adults = 1 + party.filter((g) => g.category === 'adult').length;
   const children = party.filter((g) => g.category === 'child').length;
-  const estimate = needStay === 'yes' ? estimateStay(roomType, units) : null;
+  const estimate = needStay === 'yes' ? estimateStay(roomType, units, nightsBetween(checkIn, checkOut)) : null;
 
   const whatsapp = useMemo(() => {
     const digits = phone.replace(/[^\d+]/g, '');
@@ -315,9 +315,9 @@ export default function RsvpForm({ guest }: Props) {
 
                 {estimate && (
                   <div className="stay-estimate" aria-live="polite">
-                    <span>{estimate.name} × {units} unit{units === 1 ? '' : 's'}</span>
+                    <span>{kes(estimate.unitPrice)} × {units} unit{units === 1 ? '' : 's'} × {estimate.nights} night{estimate.nights === 1 ? '' : 's'}</span>
                     <b>{kes(estimate.amount)}</b>
-                    <small>Estimated total. The price is per unit, not per night. Your request is pending until the couple confirm it.</small>
+                    <small>Estimated total. The price is per unit, per night. Your request is pending until the couple confirm it.</small>
                   </div>
                 )}
               </div>

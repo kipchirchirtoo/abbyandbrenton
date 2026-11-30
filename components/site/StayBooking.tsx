@@ -48,7 +48,7 @@ export default function StayBooking(p: Props) {
   const chosen = flat.find((x) => x.hotel.id === hotelId && x.room.id === roomId) ?? flat[0];
   const nights = Math.max(0, dayNumber(checkOut) - dayNumber(checkIn));
   const count = Math.min(rooms, Math.max(1, chosen.room.left ?? 20));
-  const total = nights > 0 ? chosen.room.pricePerNight * count : 0;
+  const total = nights > 0 ? chosen.room.pricePerNight * count * nights : 0;
 
   function choose(hid: string, rid: string) {
     setSel(`${hid}|${rid}`);
@@ -169,7 +169,7 @@ export default function StayBooking(p: Props) {
                     </ul>
                   )}
                   <p className="room-meta">{[r.capacity ? `Sleeps up to ${r.capacity}` : '', r.left === undefined ? '' : r.left === 0 ? 'Sold out' : r.left <= 5 ? `Only ${r.left} left` : `${r.left} available`].filter(Boolean).join(' · ')}</p>
-                  <p className="room-price"><b>{kes(r.pricePerNight)}</b> <small>per unit (not per night)</small></p>
+                  <p className="room-price"><b>{kes(r.pricePerNight)}</b> <small>per unit, per night</small></p>
                   <button type="button" className="btn solid" disabled={r.left === 0} onClick={() => choose(h.id, r.id)}>
                     {r.left === 0 ? 'Sold out' : sel === `${h.id}|${r.id}` ? 'Selected ✓' : 'Select this room'}
                   </button>
@@ -214,7 +214,7 @@ export default function StayBooking(p: Props) {
         <div className="summary" aria-live="polite">
           {nights > 0 ? (
             <>
-              <span>{kes(chosen.room.pricePerNight)} × {count} {chosen.room.name.toLowerCase()}{count === 1 ? '' : 's'} <small>({nights} night{nights === 1 ? '' : 's'}, price is per unit)</small></span>
+              <span>{kes(chosen.room.pricePerNight)} × {count} {chosen.room.name.toLowerCase()}{count === 1 ? '' : 's'} × {nights} night{nights === 1 ? '' : 's'}</span>
               <b>{kes(total)}</b>
             </>
           ) : (

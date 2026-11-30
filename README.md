@@ -52,7 +52,7 @@ Every booking, with the guest's name, email, phone, dates, room and total, appea
 (filter, cancel unpaid ones, export CSV). Money settles to the **bank account set in your Paystack dashboard**.
 
 - **Hotels, rooms, prices and photos** are in `lib/content.ts` (`stay.hotels`). Rooms with `published: false` are
-  hidden from guests and cannot be booked. Prices are whole KES per room per night.
+  hidden from guests and cannot be booked. Prices are whole KES per unit per night.
 - **Villa / room photos** are in `public/photos/villa/` (`v-01.jpg` … `v-82.jpg`, numbered like your original folder). In `lib/content.ts`,
   `v(12)` means photo 12; move numbers between the hotel `gallery` and each room's `images` to re-organise. The villa gallery shows to everyone;
   room cards (with prices) only appear once a room is `published: true`.

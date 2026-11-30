@@ -31,7 +31,7 @@ export type RsvpSubmission = {
 };
 
 export type StayRoomOption = { id: string; name: string; price: number };
-/** The five accommodation categories and their fixed prices (per unit, NOT per night). */
+/** The five accommodation categories and their fixed prices (per unit, per night). */
 export const stayRooms = (): StayRoomOption[] =>
   stay.hotels.flatMap((h) => h.rooms).map((r) => ({ id: r.id, name: r.name, price: r.pricePerNight }));
 
@@ -144,8 +144,16 @@ export function parseSubmission(body: unknown, maxParty = MAX_PARTY): ParseResul
   return { ok: true, value: { ...base, attending: true, guests, adults, children, stay: stayInput } };
 }
 
-/** Estimated accommodation amount: the category price × units. Never multiplied by nights. */
-export function estimateStay(roomType: string, units: number): { name: string; unitPrice: number; amount: number } | null {
+/** Whole nights between two ISO dates (YYYY-MM-DD); 0 if invalid or not after check-in. */
+export function nightsBetween(checkIn: string, checkOut: string): number {
+  const a = Date.parse(checkIn + 'T00:00:00Z');
+  const b = Date.parse(checkOut + 'T00:00:00Z');
+  return Number.isFinite(a) && Number.isFinite(b) ? Math.max(0, Math.round((b - a) / 86_400_000)) : 0;
+}
+
+/** Estimated accommodation amount: the category price (per unit, per night) × units × nights. */
+export function estimateStay(roomType: string, units: number, nights = 1): { name: string; unitPrice: number; nights: number; amount: number } | null {
   const r = stayRooms().find((x) => x.id === roomType);
-  return r ? { name: r.name, unitPrice: r.price, amount: r.price * units } : null;
+  const n = Math.max(1, nights);
+  return r ? { name: r.name, unitPrice: r.price, nights: n, amount: r.price * units * n } : null;
 }

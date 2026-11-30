@@ -124,7 +124,7 @@ export const bridalStory = {
  *    `v(12)` below means "photo number 12". Move numbers between lists to re-organise the photos.
  *  - Replace the room NAMES, DESCRIPTIONS, PRICES and CAPACITY with the real details (everything marked SAMPLE / TODO).
  *  - `published: true` rooms can be booked. (`sample: true` is only for placeholder rooms and shows a SAMPLE tag.)
- * Prices are WHOLE KES per UNIT for the stay (not per night). The server always recomputes the total; the browser never sets a price.
+ * Prices are WHOLE KES per UNIT PER NIGHT. The server always recomputes the total; the browser never sets a price.
  * Rooms with `published: false` are hidden from guests and cannot be booked (their photos can still show in the gallery).
  */
 const v = (n: number) => `/photos/villa/v-${String(n).padStart(2, '0')}.jpg`;
@@ -133,7 +133,7 @@ export type Room = {
   id: string;
   name: string;
   description: string;
-  pricePerNight: number; // whole KES per UNIT (not per night; the field name is historic)
+  pricePerNight: number; // whole KES per UNIT PER NIGHT
   capacity?: number; // max guests per unit (optional: only shown / enforced when known)
   image?: string; // cover photo
   images?: string[]; // all photos of this room (shown in a gallery when clicked)
@@ -176,7 +176,7 @@ export const stay = {
       // The villa, its pool, gardens and the grounds.
       gallery: [80, 73, 76, 77, 74, 78, 65, 71, 40, 41, 48, 49, 50, 51, 53, 20, 22, 24].map(v),
       rooms: [
-        // The five Sultan Palace categories with their real prices (KES per UNIT, not per night) and unit counts.
+        // The five Sultan Palace categories with their real prices (KES per UNIT per night) and unit counts.
         // Add `capacity: N` and `amenities: [...]` to a room when you have the real details: they are shown only when present.
         {
           id: 'villa',

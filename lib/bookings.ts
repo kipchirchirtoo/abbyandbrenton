@@ -158,8 +158,7 @@ export function parseBooking(
   if (found.room.capacity && input.guests > input.rooms * found.room.capacity) {
     return { error: `That room sleeps up to ${found.room.capacity} guests. Please add another room.` };
   }
-  // The stated price is per unit for the stay, not per night.
-  const total = found.room.pricePerNight * input.rooms;
+  const total = found.room.pricePerNight * input.rooms * nights;
   return { input, hotel: found.hotel, room: found.room, nights, total };
 }
 

@@ -156,7 +156,7 @@ export default function RsvpAdmin({ records, mode, open, closesAt }: Props) {
                               <>
                                 <p>{r.stay.roomName} × {r.stay.units} · {fmtDay(r.stay.checkIn)} → {fmtDay(r.stay.checkOut)}</p>
                                 <p><b>{r.stay.occupantsCount}</b> staying: {r.stay.occupantNames.join(', ')}</p>
-                                <p>Estimated KES {r.stay.estimatedAmount.toLocaleString('en-KE')} <small>(KES {r.stay.unitPrice.toLocaleString('en-KE')} per unit, not per night)</small></p>
+                                <p>Estimated KES {r.stay.estimatedAmount.toLocaleString('en-KE')} <small>(KES {r.stay.unitPrice.toLocaleString('en-KE')} per unit per night)</small></p>
                                 {r.stay.specialRequests && <p><b>Requests:</b> {r.stay.specialRequests}</p>}
                                 <div className="mode-row">
                                   {(['confirmed', 'declined', 'cancelled', 'pending'] as const).map((s) => (
