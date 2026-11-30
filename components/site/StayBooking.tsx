@@ -49,7 +49,7 @@ export default function StayBooking(p: Props) {
   const chosen = flat.find((x) => x.hotel.id === hotelId && x.room.id === roomId) ?? flat[0];
   const nights = Math.max(0, dayNumber(checkOut) - dayNumber(checkIn));
   const count = Math.min(rooms, Math.max(1, chosen.room.left ?? 20));
-  const maxNights = Math.max(1, Math.min(7, dayNumber(p.maxDate) - dayNumber(checkIn)));
+  const maxNights = 7;
   const total = nights > 0 ? chosen.room.pricePerNight * count * nights : 0;
 
   function choose(hid: string, rid: string) {
@@ -189,7 +189,7 @@ export default function StayBooking(p: Props) {
         <h3>{chosen.hotel.name} · {chosen.room.name}</h3>
 
         <div className="two">
-          <div><label htmlFor="bin">Check-in</label><input id="bin" type="date" value={checkIn} min={p.minDate} max={p.maxDate} onChange={(e) => { const v = e.target.value; setCheckIn(v); if (v) setCheckOut(addDays(v, Math.max(1, nights))); }} required /></div>
+          <div><label htmlFor="bin">Check-in</label><input id="bin" type="date" value={checkIn} min={p.minDate} max={addDays(p.maxDate, -7)} onChange={(e) => { const v = e.target.value; setCheckIn(v); if (v) setCheckOut(addDays(v, Math.max(1, nights))); }} required /></div>
           <div>
             <label htmlFor="bnights">Number of nights</label>
             <select id="bnights" value={Math.min(Math.max(nights, 1), maxNights)} onChange={(e) => setCheckOut(addDays(checkIn, Number(e.target.value)))}>

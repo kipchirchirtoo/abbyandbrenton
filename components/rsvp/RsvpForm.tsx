@@ -57,7 +57,7 @@ export default function RsvpForm({ guest }: Props) {
   const adults = 1 + party.filter((g) => g.category === 'adult').length;
   const children = party.filter((g) => g.category === 'child').length;
   const stayNights = nightsBetween(checkIn, checkOut);
-  const maxStayNights = Math.max(1, Math.min(7, nightsBetween(checkIn, stay.maxDate)));
+  const maxStayNights = 7;
   const estimate = needStay === 'yes' ? estimateStay(roomType, units, nightsBetween(checkIn, checkOut)) : null;
 
   const whatsapp = useMemo(() => {
@@ -300,7 +300,7 @@ export default function RsvpForm({ guest }: Props) {
                 <div className="rf-three">
                   <div>
                     <label htmlFor="f-stay-checkIn">Check-in</label>
-                    <input id="f-stay-checkIn" className={invalid('stay-checkIn')} type="date" min={stay.minDate} max={stay.maxDate} value={checkIn} onChange={(e) => { const v = e.target.value; setCheckIn(v); if (v) setCheckOut(addDays(v, Math.max(1, stayNights))); }} />
+                    <input id="f-stay-checkIn" className={invalid('stay-checkIn')} type="date" min={stay.minDate} max={addDays(stay.maxDate, -7)} value={checkIn} onChange={(e) => { const v = e.target.value; setCheckIn(v); if (v) setCheckOut(addDays(v, Math.max(1, stayNights))); }} />
                   </div>
                   <div>
                     <label htmlFor="f-stay-nights">Number of nights</label>

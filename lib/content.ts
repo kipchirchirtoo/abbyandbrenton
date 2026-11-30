@@ -162,7 +162,7 @@ export const stay = {
   currency: 'KES',
   // Dates guests may book between (inclusive of check-in, exclusive of check-out day beyond max).
   minDate: '2027-01-12',
-  maxDate: '2027-01-22',
+  maxDate: '2027-01-26',
   defaultCheckIn: '2027-01-15',
   defaultCheckOut: '2027-01-16',
   hotels: [
