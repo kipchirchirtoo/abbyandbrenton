@@ -49,7 +49,7 @@ export default function StayBooking(p: Props) {
   const chosen = flat.find((x) => x.hotel.id === hotelId && x.room.id === roomId) ?? flat[0];
   const nights = Math.max(0, dayNumber(checkOut) - dayNumber(checkIn));
   const count = Math.min(rooms, Math.max(1, chosen.room.left ?? 20));
-  const maxNights = Math.max(1, Math.min(14, dayNumber(p.maxDate) - dayNumber(checkIn)));
+  const maxNights = Math.max(1, Math.min(7, dayNumber(p.maxDate) - dayNumber(checkIn)));
   const total = nights > 0 ? chosen.room.pricePerNight * count * nights : 0;
 
   function choose(hid: string, rid: string) {

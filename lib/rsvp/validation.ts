@@ -131,6 +131,7 @@ export function parseSubmission(body: unknown, maxParty = MAX_PARTY): ParseResul
     if (!isoDate(checkIn) || !isoDate(checkOut)) return fail('Please choose your check-in and check-out dates.', 'stay-checkIn');
     if (checkIn < stay.minDate || checkOut > stay.maxDate) return fail('Those dates are outside the accommodation window for this wedding.', 'stay-checkIn');
     if (checkOut <= checkIn) return fail('Check-out must be after check-in.', 'stay-checkOut');
+    if (nightsBetween(checkIn, checkOut) > 7) return fail('You can request up to 7 nights.', 'stay-checkOut');
     const occupantCount = Number(s.occupantCount);
     if (!Number.isInteger(occupantCount) || occupantCount < 1 || occupantCount > 40) return fail('Please enter the number of people who will stay.', 'stay-occupantCount');
     const names = (Array.isArray(s.occupantNames) ? s.occupantNames : []).map((n) => clean(n, 100));

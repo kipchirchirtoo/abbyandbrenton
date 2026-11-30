@@ -57,7 +57,7 @@ export default function RsvpForm({ guest }: Props) {
   const adults = 1 + party.filter((g) => g.category === 'adult').length;
   const children = party.filter((g) => g.category === 'child').length;
   const stayNights = nightsBetween(checkIn, checkOut);
-  const maxStayNights = Math.max(1, Math.min(14, nightsBetween(checkIn, stay.maxDate)));
+  const maxStayNights = Math.max(1, Math.min(7, nightsBetween(checkIn, stay.maxDate)));
   const estimate = needStay === 'yes' ? estimateStay(roomType, units, nightsBetween(checkIn, checkOut)) : null;
 
   const whatsapp = useMemo(() => {

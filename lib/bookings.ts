@@ -149,7 +149,7 @@ export function parseBooking(
   }
   const nights = dayNumber(input.checkOut) - dayNumber(input.checkIn);
   if (nights < 1) return { error: 'Check-out must be after check-in.' };
-  if (nights > 14) return { error: 'You can book up to 14 nights online.' };
+  if (nights > 7) return { error: 'You can book up to 7 nights online.' };
   if (input.checkIn < stay.minDate || input.checkOut > stay.maxDate) {
     return { error: 'Those dates are outside the booking window for this wedding.' };
   }
