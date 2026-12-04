@@ -13,6 +13,17 @@ type Props = {
 };
 
 const PAGE_COUNT = 5;
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** January 2027 as rows of weeks (Monday first). 1 Jan 2027 is a Friday. */
+function januaryCells(): (number | null)[] {
+  const offset = (new Date(Date.UTC(2027, 0, 1)).getUTCDay() + 6) % 7;
+  const cells: (number | null)[] = Array(offset).fill(null);
+  for (let d = 1; d <= 31; d++) cells.push(d);
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}
+
 /** A watercolour-style cluster of roses, eucalyptus and sprigs, used to frame the programme page. */
 function Flora() {
   const leaf = (x: number, y: number, r: number, c: string, sx = 1) => (
@@ -55,6 +66,7 @@ export default function InvitationCard({ card, viewUrl }: Props) {
   const [busy, setBusy] = useState<'' | 'images' | 'pdf' | 'share'>('');
   const [note, setNote] = useState('');
   const [welcome, setWelcome] = useState(false);
+  const cells = januaryCells();
   const first = card.fullName.trim().split(/\s+/)[0] ?? '';
 
   // A welcome pop-up the first time this invitation is opened in a browser session.
@@ -194,40 +206,40 @@ export default function InvitationCard({ card, viewUrl }: Props) {
           <p className="pk-cover-venue">{venue.name}, {venue.area}, {venue.country}</p>
         </section>
 
-        {/* 2 · Hexagon: the guest's own invitation */}
-        <section className="pk-page pk-hex-page" aria-label="Your invitation">
-          <svg className="pk-defs" width="0" height="0" aria-hidden="true">
-            <defs>
-              <g id="pkLineFlower" fill="none" stroke="#8F6B56" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M0 0 C-14 -4,-22 -18,-14 -30 C-6 -36,0 -30,0 -22 C0 -30,6 -36,14 -30 C22 -18,14 -4,0 0 Z" />
-                <path d="M0 0 C-20 6,-34 -2,-34 -14 C-30 -24,-18 -20,-14 -12 M0 0 C20 6,34 -2,34 -14 C30 -24,18 -20,14 -12" />
-                <path d="M0 -8 V-20 M-4 -12 L-6 -18 M4 -12 L6 -18" />
-                <path d="M0 0 C-4 14,-2 28,6 40 M-4 18 C-14 14,-22 18,-24 26 M2 26 C12 20,22 24,24 32" />
-              </g>
-            </defs>
-          </svg>
-          <svg className="pk-linework" viewBox="0 0 400 560" aria-hidden="true">
-            <use href="#pkLineFlower" transform="translate(70 95) rotate(-28) scale(1.15)" />
-            <use href="#pkLineFlower" transform="translate(330 95) rotate(28) scale(-1.15 1.15)" />
-            <use href="#pkLineFlower" transform="translate(40 290) rotate(-80) scale(1.3)" />
-            <use href="#pkLineFlower" transform="translate(360 290) rotate(80) scale(-1.3 1.3)" />
-            <use href="#pkLineFlower" transform="translate(70 470) rotate(-150) scale(1.15)" />
-            <use href="#pkLineFlower" transform="translate(330 470) rotate(150) scale(-1.15 1.15)" />
-            <use href="#pkLineFlower" transform="translate(150 40) rotate(-8) scale(.9)" />
-            <use href="#pkLineFlower" transform="translate(250 40) rotate(8) scale(-.9 .9)" />
-            <use href="#pkLineFlower" transform="translate(150 525) rotate(188) scale(.9)" />
-            <use href="#pkLineFlower" transform="translate(250 525) rotate(172) scale(-.9 .9)" />
-          </svg>
-          <div className="pk-hex">
-            <p className="pk-caps">With great joy and pride</p>
-            <p className="pk-serif-name">{couple.bride}</p>
-            <p className="pk-amp">&amp;</p>
-            <p className="pk-serif-name">{couple.groom}</p>
-            <p className="pk-hex-line">request the honour of the presence of</p>
-            <p className="pk-guest">{card.fullName}</p>
-            {card.companions.length > 0 && <p className="pk-companions">with {card.companions.map((c) => c.fullName).join(', ')}</p>}
-            <p className="pk-hex-line">{party > 1 ? `and your party of ${party} ` : ''}at their wedding on<br />Friday, 15 January 2027 at 2 PM<br />{venue.name}, {venue.area}</p>
-            <p className="pk-caps small">Kindly RSVP by 30 December 2026</p>
+        {/* 2 · Envelope with the guest's letter, and the save-the-date calendar */}
+        <section className="pk-page pk-env-page" aria-label="Your invitation">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="pk-full-photo pk-env-photo" src="/photos/hero1.jpg" alt="" crossOrigin="anonymous" />
+          <div className="pk-env-tint" aria-hidden="true" />
+          <div className="pk-env">
+            <svg className="pk-env-back" viewBox="0 -45 300 255" aria-hidden="true">
+              <rect x="6" y="0" width="288" height="204" rx="4" fill="#e3cfae" />
+              <path d="M6 2 L150 -44 L294 2 Z" fill="#f4e8d2" />
+            </svg>
+            <div className="pk-letter">
+              <p className="pk-tiny">Dear</p>
+              <p className="pk-guest">{card.fullName}</p>
+              {card.companions.length > 0 && <p className="pk-companions">with {card.companions.map((c) => c.fullName).join(', ')}</p>}
+              <p className="pk-body">
+                {party > 1 ? `you and your party of ${party} are` : 'you are'} cordially invited to celebrate the beautiful marriage of
+              </p>
+            </div>
+            <svg className="pk-env-front" viewBox="0 -45 300 255" aria-hidden="true">
+              <path d="M6 78 L150 152 L6 204 Z" fill="#ead8b9" />
+              <path d="M294 78 L150 152 L294 204 Z" fill="#e6d3b2" />
+              <path d="M6 204 L150 124 L294 204 Z" fill="#f6ecd9" />
+              <path d="M6 204 L150 124 L294 204" fill="none" stroke="#d9c39c" strokeWidth="1" />
+            </svg>
+            <p className="pk-env-names">{couple.bride}<i>&amp;</i>{couple.groom}</p>
+          </div>
+          <div className="pk-cal">
+            <p className="pk-cal-title">Save the date</p>
+            <p className="pk-cal-month">January 2027</p>
+            <div className="pk-cal-grid">
+              {DAYS.map((d) => <b key={d}>{d}</b>)}
+              {cells.map((d, i) => <span key={i} className={d === 15 ? 'is-day' : ''}>{d ?? ''}</span>)}
+            </div>
+            <p className="pk-cal-rsvp">Kindly RSVP by 30 December 2026</p>
           </div>
         </section>
 
