@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { toPng } from 'html-to-image';
 import type { CardData } from '@/lib/rsvp/types';
+import EventIcon from '@/components/site/EventIcon';
 import { couple, dressCode, venue, weddingDay } from '@/lib/content';
 
 type Props = {
@@ -12,58 +13,36 @@ type Props = {
 };
 
 const PAGE_COUNT = 5;
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-/** January 2027 as rows of weeks (Monday first). 1 Jan 2027 is a Friday. */
-function januaryCells(): (number | null)[] {
-  const offset = (new Date(Date.UTC(2027, 0, 1)).getUTCDay() + 6) % 7;
-  const cells: (number | null)[] = Array(offset).fill(null);
-  for (let d = 1; d <= 31; d++) cells.push(d);
-  while (cells.length % 7) cells.push(null);
-  return cells;
-}
-
-/** Soft embossed flourish used on the cover (drawn once, mirrored four ways). */
-function Flourish() {
-  return (
-    <g fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round">
-      <path d="M0 0 C 28 6, 52 30, 48 62 C 45 86, 22 96, 18 78 C 15 64, 34 58, 38 70" />
-      <path d="M0 24 C 20 26, 36 40, 36 58" />
-      <path d="M48 62 C 66 58, 88 66, 96 88 C 102 106, 90 118, 78 110" />
-      <path d="M18 78 C 4 90, 6 112, 24 120 C 42 128, 62 118, 66 140" />
-      <path d="M96 88 C 112 80, 132 86, 138 104" />
-      <circle cx="70" cy="30" r="2.4" />
-      <circle cx="104" cy="62" r="2" />
-      <circle cx="30" cy="120" r="2" />
-      <path d="M52 8 C 62 0, 78 4, 80 16 C 82 28, 68 30, 66 22" />
-      <path d="M8 52 C 0 62, 4 78, 16 80" />
+/** A watercolour-style cluster of roses, eucalyptus and sprigs, used to frame the programme page. */
+function Flora() {
+  const leaf = (x: number, y: number, r: number, c: string, sx = 1) => (
+    <ellipse cx={x} cy={y} rx={9 * sx} ry={22 * sx} fill={c} transform={`rotate(${r} ${x} ${y})`} opacity=".92" />
+  );
+  const rose = (x: number, y: number, k: number, c1: string, c2: string, c3: string) => (
+    <g transform={`translate(${x} ${y}) scale(${k})`}>
+      <circle r="30" fill={c1} />
+      <circle r="23" fill={c2} />
+      <path d="M-18 -4 C-10 -22,12 -22,18 -4 C10 -12,-8 -12,-18 -4 Z" fill={c1} opacity=".8" />
+      <circle r="14" fill={c1} opacity=".85" />
+      <path d="M-10 2 C-6 -12,8 -12,10 2 C4 -4,-4 -4,-10 2 Z" fill={c3} opacity=".7" />
+      <circle r="6" fill={c3} opacity=".85" />
     </g>
   );
-}
-
-function Seal() {
   return (
-    <svg className="pk-seal" viewBox="0 0 100 100" aria-hidden="true">
-      <path d="M50 4c9 0 12 8 20 9s14 7 13 16 6 14 5 22-9 13-9 22-8 13-16 14-12 9-21 9-13-8-21-9-14-5-16-14-8-14-9-22 5-13 5-22 5-15 13-16S41 4 50 4z" fill="#7a1f32" />
-      <circle cx="50" cy="50" r="31" fill="none" stroke="#a63a4e" strokeWidth="1.6" />
-      <text x="50" y="58" textAnchor="middle" fontFamily="Great Vibes, cursive" fontSize="26" fill="#e9c0c6">A&amp;B</text>
-    </svg>
-  );
-}
-
-function Envelope() {
-  return (
-    <svg className="pk-envelope" viewBox="0 0 300 200" aria-hidden="true">
-      <defs>
-        <linearGradient id="pkEnvBack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#efe0c9" /><stop offset="1" stopColor="#e3cfb1" /></linearGradient>
-        <linearGradient id="pkEnvFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f4e8d4" /><stop offset="1" stopColor="#e7d5b9" /></linearGradient>
-      </defs>
-      <rect x="6" y="6" width="288" height="188" rx="6" fill="url(#pkEnvBack)" />
-      <path d="M6 12 L150 118 L294 12" fill="#e9d8bd" />
-      <path d="M6 194 L150 98 L294 194 Z" fill="url(#pkEnvFront)" />
-      <path d="M6 12 L6 194 L150 100 Z" fill="#f0e2cb" />
-      <path d="M294 12 L294 194 L150 100 Z" fill="#ecdcc2" />
-    </svg>
+    <g>
+      <g stroke="#6d7d63" strokeWidth="1.2" fill="none" opacity=".8">
+        <path d="M20 240 C60 190,110 150,170 60" /><path d="M10 200 C50 170,100 120,130 40" /><path d="M60 250 C110 220,170 170,240 110" />
+      </g>
+      {leaf(70, 60, -30, '#7f9484')}{leaf(40, 120, 20, '#9bb09f', 1.1)}{leaf(150, 30, 35, '#6f8577')}
+      {leaf(200, 80, 60, '#8da294')}{leaf(110, 200, -60, '#7f9484', 1.1)}{leaf(210, 170, 70, '#9bb09f')}
+      {leaf(30, 200, 10, '#6f8577', 1.1)}
+      {rose(90, 110, 1.15, '#f7e5d8', '#f0cfbe', '#e2a998')}
+      {rose(170, 70, .9, '#f6e8dd', '#efd5c6', '#dfb3a2')}
+      {rose(55, 190, .8, '#f4ddd0', '#ebc2b1', '#d8998a')}
+      {rose(190, 160, .75, '#f8eee6', '#f1dccd', '#e3bba9')}
+      <g transform="translate(130 150)"><circle r="20" fill="#b5566a" opacity=".9" /><circle r="12" fill="#cf7d8d" /><circle r="5" fill="#e8b3ba" /></g>
+      <g fill="#fff" opacity=".9"><circle cx="40" cy="40" r="4" /><circle cx="210" cy="30" r="3.4" /><circle cx="230" cy="130" r="4" /><circle cx="20" cy="150" r="3.4" /></g>
+    </g>
   );
 }
 
@@ -76,7 +55,6 @@ export default function InvitationCard({ card, viewUrl }: Props) {
   const [busy, setBusy] = useState<'' | 'images' | 'pdf' | 'share'>('');
   const [note, setNote] = useState('');
 
-  const cells = januaryCells();
   const party = card.total;
   const fileBase = `Abigael-Brenton-Invitation-${card.reference}`;
 
@@ -183,105 +161,115 @@ export default function InvitationCard({ card, viewUrl }: Props) {
   return (
     <div className="inv-wrap pk-wrap">
       <div className="pk-track" ref={pagesRef} aria-label="Your wedding invitation, five pages. Swipe to turn the page.">
-        {/* 1 · Cover */}
+        {/* 1 · Cover: photo, flourished names */}
         <section className="pk-page pk-cover" aria-label="Invitation cover">
-          <svg className="pk-emboss" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <g color="#7b2f41" opacity=".95">
-              <g transform="translate(12 12)"><Flourish /></g>
-              <g transform="translate(388 12) scale(-1 1)"><Flourish /></g>
-              <g transform="translate(12 548) scale(1 -1)"><Flourish /></g>
-              <g transform="translate(388 548) scale(-1 -1)"><Flourish /></g>
-              <g transform="translate(200 12)" opacity=".7"><path d="M0 0 C-30 10,-34 40,-10 46 M0 0 C30 10,34 40,10 46" fill="none" stroke="currentColor" strokeWidth="1.1" /></g>
-              <g transform="translate(200 548) scale(1 -1)" opacity=".7"><path d="M0 0 C-30 10,-34 40,-10 46 M0 0 C30 10,34 40,10 46" fill="none" stroke="currentColor" strokeWidth="1.1" /></g>
-            </g>
-          </svg>
-          <div className="pk-cover-body">
-            <p className="pk-monogram"><span>{couple.bride[0]}</span><i>&amp;</i><span>{couple.groom[0]}</span></p>
-            <p className="pk-cover-names">{couple.bride} &amp; {couple.groom}</p>
-            <p className="pk-cover-date">15.01.2027</p>
-          </div>
-        </section>
-
-        {/* 2 · Envelope, guest name, save the date */}
-        <section className="pk-page pk-envelope-page" aria-label="Your invitation">
-          <div className="pk-env-wrap">
-            <div className="pk-letter">
-              <p className="pk-tiny">Dear</p>
-              <p className="pk-guest">{card.fullName}</p>
-              {card.companions.length > 0 && (
-                <p className="pk-companions">
-                  with {card.companions.map((c) => c.fullName).join(', ')}
-                </p>
-              )}
-              <p className="pk-body">
-                {party > 1 ? `you and your party of ${party} are` : 'you are'} cordially invited to celebrate the marriage of
-              </p>
-            </div>
-            <Envelope />
-          </div>
-          <p className="pk-names-script">{couple.bride}<em>&amp;</em>{couple.groom}</p>
-          <div className="pk-cal">
-            <p className="pk-cal-title">Save the date</p>
-            <p className="pk-cal-month">January 2027</p>
-            <div className="pk-cal-grid">
-              {DAYS.map((d) => <b key={d}>{d}</b>)}
-              {cells.map((d, i) => <span key={i} className={d === 15 ? 'is-day' : ''}>{d ?? ''}</span>)}
-            </div>
-          </div>
-        </section>
-
-        {/* 3 · Programme */}
-        <section className="pk-page pk-programme" aria-label="Programme">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="pk-hero-photo" src="/photos/gallery/groom-5.jpg" alt="" crossOrigin="anonymous" />
-          <div className="pk-arch">
-            <h3 className="pk-script-title">Ceremony</h3>
-            <p className="pk-venue-line">{venue.name.toUpperCase()}<br />{venue.area.toUpperCase()}</p>
-            <p className="pk-time-line">{weddingDay.weekday}, {weddingDay.date}<br />2:00 PM · guests welcome from 1:30 PM</p>
-            <h3 className="pk-script-title">Reception</h3>
-            <p className="pk-venue-line">{venue.name.toUpperCase()}<br />{venue.country.toUpperCase()}</p>
-            <p className="pk-time-line">Dinner and dancing from 5:00 PM</p>
+          <img className="pk-full-photo" src="/photos/villa/v-80.jpg" alt="" crossOrigin="anonymous" />
+          <div className="pk-cover-shade" aria-hidden="true" />
+          <p className="pk-kindly">kindly join us<br />for the wedding of</p>
+          <p className="pk-flourish a">{couple.bride}</p>
+          <p className="pk-flourish b">{couple.groom}</p>
+          <p className="pk-cover-date"><b>15.01.2027</b><span>AT 2 PM</span></p>
+          <p className="pk-cover-venue">{venue.name},<br />{venue.area}, {venue.country}</p>
+        </section>
+
+        {/* 2 · Hexagon: the guest's own invitation */}
+        <section className="pk-page pk-hex-page" aria-label="Your invitation">
+          <svg className="pk-defs" width="0" height="0" aria-hidden="true">
+            <defs>
+              <g id="pkLineFlower" fill="none" stroke="#6b2a3a" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M0 0 C-14 -4,-22 -18,-14 -30 C-6 -36,0 -30,0 -22 C0 -30,6 -36,14 -30 C22 -18,14 -4,0 0 Z" />
+                <path d="M0 0 C-20 6,-34 -2,-34 -14 C-30 -24,-18 -20,-14 -12 M0 0 C20 6,34 -2,34 -14 C30 -24,18 -20,14 -12" />
+                <path d="M0 -8 V-20 M-4 -12 L-6 -18 M4 -12 L6 -18" />
+                <path d="M0 0 C-4 14,-2 28,6 40 M-4 18 C-14 14,-22 18,-24 26 M2 26 C12 20,22 24,24 32" />
+              </g>
+            </defs>
+          </svg>
+          <svg className="pk-linework" viewBox="0 0 400 560" aria-hidden="true">
+            <use href="#pkLineFlower" transform="translate(70 95) rotate(-28) scale(1.15)" />
+            <use href="#pkLineFlower" transform="translate(330 95) rotate(28) scale(-1.15 1.15)" />
+            <use href="#pkLineFlower" transform="translate(40 290) rotate(-80) scale(1.3)" />
+            <use href="#pkLineFlower" transform="translate(360 290) rotate(80) scale(-1.3 1.3)" />
+            <use href="#pkLineFlower" transform="translate(70 470) rotate(-150) scale(1.15)" />
+            <use href="#pkLineFlower" transform="translate(330 470) rotate(150) scale(-1.15 1.15)" />
+            <use href="#pkLineFlower" transform="translate(150 40) rotate(-8) scale(.9)" />
+            <use href="#pkLineFlower" transform="translate(250 40) rotate(8) scale(-.9 .9)" />
+            <use href="#pkLineFlower" transform="translate(150 525) rotate(188) scale(.9)" />
+            <use href="#pkLineFlower" transform="translate(250 525) rotate(172) scale(-.9 .9)" />
+          </svg>
+          <div className="pk-hex">
+            <p className="pk-caps">With great joy and pride</p>
+            <p className="pk-serif-name">{couple.bride}</p>
+            <p className="pk-amp">&amp;</p>
+            <p className="pk-serif-name">{couple.groom}</p>
+            <p className="pk-hex-line">request the honour of the presence of</p>
+            <p className="pk-guest">{card.fullName}</p>
+            {card.companions.length > 0 && <p className="pk-companions">with {card.companions.map((c) => c.fullName).join(', ')}</p>}
+            <p className="pk-hex-line">{party > 1 ? `and your party of ${party} ` : ''}at their wedding on<br />Friday, 15 January 2027 at 2 PM<br />{venue.name}, {venue.area}</p>
+            <p className="pk-caps small">Kindly RSVP by 30 December 2026</p>
           </div>
-          <div className="pk-events">
-            <h3 className="pk-script-title dark">Order<br />of events</h3>
+        </section>
+
+        {/* 3 · Arches: programme */}
+        <section className="pk-page pk-arches" aria-label="Programme">
+          <svg className="pk-flora tl" viewBox="0 0 260 260" aria-hidden="true"><Flora /></svg>
+          <svg className="pk-flora tr" viewBox="0 0 260 260" aria-hidden="true"><Flora /></svg>
+          <svg className="pk-flora bl" viewBox="0 0 260 260" aria-hidden="true"><Flora /></svg>
+          <div className="pk-arch-main">
+            <p className="pk-arch-small">Wedding invitation</p>
+            <p className="pk-arch-names">{couple.bride}<i>&amp;</i>{couple.groom}</p>
+            <div className="pk-arch-when">
+              <p className="pk-arch-date"><span>JAN</span><b>15</b><span>2027</span></p>
+              <p className="pk-arch-place"><b>2:00 PM</b><br />{venue.name.toUpperCase()}<br />KIKAMBALA</p>
+            </div>
+          </div>
+          <div className="pk-arch-side">
             <ol>
               {weddingDay.events.map((e) => (
-                <li key={e.time + e.title}><b>{e.time}</b><span>{e.title}</span></li>
+                <li key={e.time + e.title}>
+                  <p><b>{e.title.toUpperCase()}</b><br />{e.time}</p>
+                  <EventIcon title={e.title} />
+                </li>
               ))}
             </ol>
+            <p className="pk-arch-addr">{venue.name}, {venue.area}, {venue.country}</p>
           </div>
         </section>
 
-        {/* 4 · Gifts and dress code */}
-        <section className="pk-page pk-paper" aria-label="Gifts and dress code">
-          <div className="pk-paper-inner">
-            <h3 className="pk-script-title dark">Gifts</h3>
-            <p className="pk-copy">All gifts are welcome, but your presence is the most precious gift to us.</p>
-            <svg className="pk-bow" viewBox="0 0 120 30" aria-hidden="true">
-              <g fill="none" stroke="#8a9a6a" strokeWidth="1.4" strokeLinecap="round">
-                <path d="M4 15 H46 M74 15 H116" />
-                <path d="M60 15 C48 2, 36 4, 40 15 C36 26, 50 28, 60 15 C70 28, 84 26, 80 15 C84 4, 72 2, 60 15 Z" />
-              </g>
-            </svg>
-            <h3 className="pk-script-title dark">Dress code</h3>
-            <p className="pk-copy">{dressCode.headline}. Please dress in the colours of our palette.</p>
+        {/* 4 · Diary page: gifts and dress code */}
+        <section className="pk-page pk-diary" aria-label="Gifts and dress code">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="pk-full-photo" src="/photos/proposal/hero-3.jpg" alt="" crossOrigin="anonymous" />
+          <div className="pk-diary-shade" aria-hidden="true" />
+          <div className="pk-diary-body">
+            <p className="pk-caps burg">Pop it in your diary</p>
+            <p className="pk-diary-names">{couple.bride} &amp; {couple.groom}</p>
+            <p className="pk-caps burg small">Fri 15 January 2027 · Kikambala</p>
+            <hr />
+            <p className="pk-diary-h">Gifts</p>
+            <p className="pk-diary-copy">All gifts are welcome, but your presence is the most precious gift to us.</p>
+            <p className="pk-diary-h">Dress code</p>
+            <p className="pk-diary-copy">{dressCode.headline}</p>
             <ul className="pk-swatches">
               {dressCode.palette.map((p) => (
                 <li key={p.name}><i style={{ background: p.color }} /><span>{p.name}</span></li>
               ))}
             </ul>
-            <p className="pk-copy small">Kindly avoid white, olive green, black and beige.</p>
+            <p className="pk-diary-copy small">Kindly avoid white, olive green, black and beige.</p>
           </div>
-          <Seal />
         </section>
 
-        {/* 5 · Closing page with the guest's own entry pass */}
-        <section className="pk-page pk-closing" aria-label="Your entry pass">
+        {/* 5 · Photo with handwriting, and the guest's entry pass */}
+        <section className="pk-page pk-mono" aria-label="Your entry pass">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="pk-full-photo" src="/photos/proposal/story-1.jpg" alt="" crossOrigin="anonymous" />
-          <div className="pk-shade" aria-hidden="true" />
-          <p className="pk-names-script top">{couple.bride}<em>&amp;</em>{couple.groom}</p>
-          <p className="pk-verse">“And over all these virtues put on love, which binds them all together in perfect unity.”<br /><small>Colossians 3:14</small></p>
+          <img className="pk-full-photo bw" src="/photos/gallery/groom-6.jpg" alt="" crossOrigin="anonymous" />
+          <div className="pk-mono-shade" aria-hidden="true" />
+          <p className="pk-mono-date">15.01.2027</p>
+          <p className="pk-mono-time">AT 2 <b>PM</b></p>
+          <p className="pk-hand a">abigael</p>
+          <p className="pk-hand plus">+</p>
+          <p className="pk-hand b">brenton</p>
+          <p className="pk-mono-verse">“And over all these virtues put on love, which binds them all together in perfect unity.” Colossians 3:14</p>
           <div className="pk-pass">
             {card.qrDataUrl && (
               // eslint-disable-next-line @next/next/no-img-element
