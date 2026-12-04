@@ -335,3 +335,6 @@
 .pk-env-page .pk-env-names{top:77%}
 .pk-env-page .pk-cal{position:relative;left:auto;right:auto;top:auto;width:92%;flex:none}
 .pk-env-page .pk-cal-rsvp{margin-top:4%}
+
+.pk-env-page{background:#7a5744}
+.pk-damask{position:absolute;inset:0;width:100%;height:100%}
