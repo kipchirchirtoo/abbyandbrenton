@@ -40,7 +40,7 @@ function Flora() {
       {rose(170, 70, .9, '#f6e8dd', '#efd5c6', '#dfb3a2')}
       {rose(55, 190, .8, '#f4ddd0', '#ebc2b1', '#d8998a')}
       {rose(190, 160, .75, '#f8eee6', '#f1dccd', '#e3bba9')}
-      <g transform="translate(130 150)"><circle r="20" fill="#b5566a" opacity=".9" /><circle r="12" fill="#cf7d8d" /><circle r="5" fill="#e8b3ba" /></g>
+      <g transform="translate(130 150)"><circle r="20" fill="#B56346" opacity=".9" /><circle r="12" fill="#C5898E" /><circle r="5" fill="#e8b3ba" /></g>
       <g fill="#fff" opacity=".9"><circle cx="40" cy="40" r="4" /><circle cx="210" cy="30" r="3.4" /><circle cx="230" cy="130" r="4" /><circle cx="20" cy="150" r="3.4" /></g>
     </g>
   );
@@ -69,7 +69,7 @@ export default function InvitationCard({ card, viewUrl }: Props) {
       await new Promise((r) => setTimeout(r, 120));
       const out: string[] = [];
       for (const node of nodes) {
-        const opts = { pixelRatio: 1200 / node.offsetWidth, cacheBust: true, backgroundColor: '#5a1a2b' };
+        const opts = { pixelRatio: 1200 / node.offsetWidth, cacheBust: true, backgroundColor: '#E7D2B5' };
         try {
           out.push(await toPng(node, opts));
         } catch {
@@ -163,21 +163,21 @@ export default function InvitationCard({ card, viewUrl }: Props) {
       <div className="pk-track" ref={pagesRef} aria-label="Your wedding invitation, five pages. Swipe to turn the page.">
         {/* 1 · Cover: photo, flourished names */}
         <section className="pk-page pk-cover" aria-label="Invitation cover">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="pk-full-photo" src="/photos/villa/v-80.jpg" alt="" crossOrigin="anonymous" />
-          <div className="pk-cover-shade" aria-hidden="true" />
           <p className="pk-kindly">kindly join us<br />for the wedding of</p>
-          <p className="pk-flourish a">{couple.bride}</p>
-          <p className="pk-flourish b">{couple.groom}</p>
+          <div className="pk-cover-arch">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/photos/proposal/hero-1.jpg" alt="" crossOrigin="anonymous" />
+          </div>
+          <p className="pk-flourish a">{couple.bride} &amp; {couple.groom}</p>
           <p className="pk-cover-date"><b>15.01.2027</b><span>AT 2 PM</span></p>
-          <p className="pk-cover-venue">{venue.name},<br />{venue.area}, {venue.country}</p>
+          <p className="pk-cover-venue">{venue.name}, {venue.area}, {venue.country}</p>
         </section>
 
         {/* 2 · Hexagon: the guest's own invitation */}
         <section className="pk-page pk-hex-page" aria-label="Your invitation">
           <svg className="pk-defs" width="0" height="0" aria-hidden="true">
             <defs>
-              <g id="pkLineFlower" fill="none" stroke="#6b2a3a" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+              <g id="pkLineFlower" fill="none" stroke="#8F6B56" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M0 0 C-14 -4,-22 -18,-14 -30 C-6 -36,0 -30,0 -22 C0 -30,6 -36,14 -30 C22 -18,14 -4,0 0 Z" />
                 <path d="M0 0 C-20 6,-34 -2,-34 -14 C-30 -24,-18 -20,-14 -12 M0 0 C20 6,34 -2,34 -14 C30 -24,18 -20,14 -12" />
                 <path d="M0 -8 V-20 M-4 -12 L-6 -18 M4 -12 L6 -18" />
