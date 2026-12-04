@@ -185,11 +185,10 @@ export default function InvitationCard({ card, viewUrl }: Props) {
       <div className="pk-track" ref={pagesRef} aria-label="Your wedding invitation, five pages. Swipe to turn the page.">
         {/* 1 · Cover: photo, flourished names */}
         <section className="pk-page pk-cover" aria-label="Invitation cover">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="pk-full-photo" src="/photos/hero1.jpg" alt="" crossOrigin="anonymous" />
+          <div className="pk-cover-shade" aria-hidden="true" />
           <p className="pk-kindly">kindly join us<br />for the wedding of</p>
-          <div className="pk-cover-arch">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/photos/proposal/hero-1.jpg" alt="" crossOrigin="anonymous" />
-          </div>
           <p className="pk-flourish a">{couple.bride} &amp; {couple.groom}</p>
           <p className="pk-cover-date"><b>15.01.2027</b><span>AT 2 PM</span></p>
           <p className="pk-cover-venue">{venue.name}, {venue.area}, {venue.country}</p>
