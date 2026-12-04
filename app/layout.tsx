@@ -6,9 +6,11 @@ import './rsvp.css';
 // Deliberately minimal: this applies to EVERY page, including the private-access screen.
 // Event details (date, venue) are added only by the (site) layout when the site is public.
 // metadataBase makes the link-preview image URL absolute (required by WhatsApp/Facebook/etc).
-const base =
-  process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000');
+// A localhost value left in NEXT_PUBLIC_SITE_URL is ignored in production (same rule as the QR codes).
+const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+const usable = configured && !(process.env.NODE_ENV === 'production' && /localhost|127\.0\.0\.1/.test(configured));
+const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+const base = usable ? configured : vercelHost ? `https://${vercelHost}` : 'http://localhost:3000';
 
 export const metadata: Metadata = {
   metadataBase: new URL(base),
