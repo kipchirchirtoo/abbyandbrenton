@@ -211,6 +211,7 @@ export default function InvitationCard({ card, viewUrl }: Props) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="pk-full-photo pk-env-photo" src="/photos/hero1.jpg" alt="" crossOrigin="anonymous" />
           <div className="pk-env-tint" aria-hidden="true" />
+          <div className="pk-env-stack">
           <div className="pk-env">
             <svg className="pk-env-back" viewBox="0 -45 300 255" aria-hidden="true">
               <rect x="6" y="0" width="288" height="204" rx="4" fill="#e3cfae" />
@@ -240,6 +241,7 @@ export default function InvitationCard({ card, viewUrl }: Props) {
               {cells.map((d, i) => <span key={i} className={d === 15 ? 'is-day' : ''}>{d ?? ''}</span>)}
             </div>
             <p className="pk-cal-rsvp">Kindly RSVP by 30 December 2026</p>
+          </div>
           </div>
         </section>
 
