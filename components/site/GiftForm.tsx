@@ -5,43 +5,18 @@ import Link from 'next/link';
 import { gift } from '@/lib/content';
 
 const QUICK_AMOUNTS = [1000, 2500, 5000, 10000, 25000];
-const FALLBACK_PUBLIC_KEY = 'pk_live_70581b580ad88eb026790a99af594803716e93d3';
 
 type Props = {
-  stkEnabled: boolean;
-  paystackEnabled: boolean;
+  payheroEnabled: boolean;
   defaultName?: string;
   verifiedGift?: { amount: number; giverName: string; receipt: string } | null;
 };
 
-// Declares PaystackPop on window
-declare global {
-  interface Window {
-    PaystackPop?: {
-      setup: (opts: {
-        key: string;
-        email: string;
-        amount: number;
-        currency?: string;
-        ref: string;
-        channels?: string[];
-        metadata?: Record<string, unknown>;
-        onClose?: () => void;
-        callback?: (response: { reference: string; status: string }) => void;
-      }) => {
-        openIframe: () => void;
-      };
-    };
-  }
-}
-
 export default function GiftForm({
+  payheroEnabled,
   defaultName = '',
   verifiedGift: initialVerifiedGift,
 }: Props) {
-  // Method: 'mpesa' (STK push) or 'card' (Paystack Card/Apple Pay)
-  const [method, setMethod] = useState<'mpesa' | 'card'>('mpesa');
-
   // Input fields
   const [copiedPaybill, setCopiedPaybill] = useState(false);
   const [copiedAccount, setCopiedAccount] = useState(false);
@@ -49,7 +24,6 @@ export default function GiftForm({
   const [name, setName] = useState(defaultName);
   const [phone, setPhone] = useState('');
   const [amount, setAmount] = useState('1000');
-  const [email, setEmail] = useState('');
   const [notes, setNotes] = useState('');
 
   // Flow states: 'form' | 'waiting_pin' | 'success'
@@ -63,7 +37,6 @@ export default function GiftForm({
 
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [pollCount, setPollCount] = useState(0);
 
   const pollInterval = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -91,7 +64,7 @@ export default function GiftForm({
     } catch {}
   }
 
-  // Polls internal endpoint for M-Pesa PIN confirmation
+  // Polls internal endpoint for PayHero M-Pesa PIN confirmation
   async function checkPaymentStatus(ref: string) {
     try {
       const res = await fetch(`/api/gifts/status?reference=${encodeURIComponent(ref)}`);
@@ -112,7 +85,7 @@ export default function GiftForm({
       if (data && data.status === 'failed') {
         if (pollInterval.current) clearInterval(pollInterval.current);
         setBusy(false);
-        setErrorMsg('Payment was not completed or was cancelled. Please try again or use the manual number.');
+        setErrorMsg('Payment was not completed or was cancelled. Please try again or use the Paybill details.');
         setFlowState('form');
         return true;
       }
@@ -123,24 +96,22 @@ export default function GiftForm({
   // Start internal polling when waiting for M-Pesa PIN
   function startPolling(ref: string) {
     if (pollInterval.current) clearInterval(pollInterval.current);
-    setPollCount(0);
 
     let count = 0;
     pollInterval.current = setInterval(async () => {
       count++;
-      setPollCount(count);
       const done = await checkPaymentStatus(ref);
-      if (done || count >= 30) { // ~90 seconds
+      if (done || count >= 35) {
         if (pollInterval.current) clearInterval(pollInterval.current);
-        if (!done && count >= 30) {
+        if (!done && count >= 35) {
           setBusy(false);
-          setErrorMsg('We have not received PIN confirmation yet. If money was deducted, please call us to confirm.');
+          setErrorMsg('We have not received PIN confirmation yet. Click "I\'ve Entered My PIN / Refresh Status" if money was deducted.');
         }
       }
     }, 3000);
   }
 
-  // Handle Internal M-Pesa STK Push Submit (Zero External Redirects!)
+  // Handle Internal PayHero M-Pesa STK Push Submit (Zero External Redirects!)
   async function handleMpesaSubmit(e: FormEvent) {
     e.preventDefault();
     setErrorMsg('');
@@ -160,14 +131,13 @@ export default function GiftForm({
     }
 
     try {
-      const res = await fetch('/api/gifts/paystack/charge', {
+      const res = await fetch('/api/gifts/charge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           amount: amt,
           phone,
           name,
-          email,
           notes,
         }),
       });
@@ -180,7 +150,6 @@ export default function GiftForm({
 
       setActiveReference(data.reference);
 
-      // If it already succeeded immediately (e.g. test payment with 0710000000)
       if (data.status === 'success') {
         setVerifiedGift({
           amount: amt,
@@ -192,84 +161,11 @@ export default function GiftForm({
         return;
       }
 
-      // Otherwise, transition smoothly to the internal M-Pesa waiting screen
       setFlowState('waiting_pin');
       startPolling(data.reference);
     } catch (err) {
       setBusy(false);
       setErrorMsg(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
-    }
-  }
-
-  // Handle Internal Card / Apple Pay via Paystack Inline Popup (Never leaves the website!)
-  async function handleCardSubmit(e: FormEvent) {
-    e.preventDefault();
-    setErrorMsg('');
-    setBusy(true);
-
-    const amt = Number(amount);
-    if (!Number.isFinite(amt) || amt < 10) {
-      setErrorMsg('Please enter a valid gift amount (at least KES 10).');
-      setBusy(false);
-      return;
-    }
-
-    const cardEmail = email.trim() || `${phone.replace(/\D/g, '') || 'guest'}@abigaelandbrenton.com`;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cardEmail)) {
-      setErrorMsg('Please provide a valid email address for your payment receipt.');
-      setBusy(false);
-      return;
-    }
-
-    // Ensure Paystack Inline script is loaded
-    function openPopup() {
-      if (!window.PaystackPop) {
-        setErrorMsg('Paystack inline checkout is loading. Please click again in a moment.');
-        setBusy(false);
-        return;
-      }
-
-      const ref = `GF-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
-      const pubKey = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY || FALLBACK_PUBLIC_KEY;
-
-      const handler = window.PaystackPop.setup({
-        key: pubKey,
-        email: cardEmail,
-        amount: amt * 100, // cents
-        currency: 'KES',
-        ref: ref,
-        channels: ['card', 'apple_pay'],
-        metadata: {
-          custom_fields: [
-            { display_name: 'Giver Name', variable_name: 'giver_name', value: name || 'Friend' },
-            { display_name: 'Blessing Note', variable_name: 'notes', value: notes || '' },
-          ],
-        },
-        onClose: () => {
-          setBusy(false);
-        },
-        callback: async (response) => {
-          setBusy(true);
-          // Verify with internal status endpoint
-          await checkPaymentStatus(response.reference);
-        },
-      });
-
-      handler.openIframe();
-    }
-
-    if (!window.PaystackPop) {
-      const script = document.createElement('script');
-      script.src = 'https://js.paystack.co/v1/inline.js';
-      script.async = true;
-      script.onload = () => openPopup();
-      script.onerror = () => {
-        setErrorMsg('Could not load checkout. Please try again.');
-        setBusy(false);
-      };
-      document.body.appendChild(script);
-    } else {
-      openPopup();
     }
   }
 
@@ -289,7 +185,7 @@ export default function GiftForm({
         </p>
         <div style={{ margin: '22px auto', padding: '14px 22px', background: 'rgba(255,255,255,0.7)', borderRadius: '4px', border: '1px solid #eadfc9', display: 'inline-block' }}>
           <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--muted)' }}>
-            Payment Reference: <code style={{ fontWeight: 600, color: 'var(--ink)' }}>{verifiedGift.receipt}</code>
+            M-Pesa Receipt: <code style={{ fontWeight: 600, color: 'var(--ink)' }}>{verifiedGift.receipt}</code>
           </p>
         </div>
         <div className="btn-row" style={{ marginTop: '26px', display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -373,7 +269,7 @@ export default function GiftForm({
         </div>
       </div>
 
-      {/* Right Card: The Internal Checkout (100% In-Site, Matching UI/UX) */}
+      {/* Right Card: The Internal PayHero M-Pesa STK Checkout (100% In-Site) */}
       <div className="gift-card stk" style={{ position: 'relative' }}>
         {flowState === 'waiting_pin' ? (
           /* ---------- VIEW 2: Internal Live M-Pesa STK Waiting Screen ---------- */
@@ -403,11 +299,29 @@ export default function GiftForm({
               <ol>
                 <li>Check your phone right now (an M-Pesa prompt will pop up on your screen).</li>
                 <li>
-                  Verify recipient: <strong>LIPWA SOLUTIONS</strong> for account <strong>BRENTON KIPRUTO</strong> (Paybill <strong>{gift.paybill}</strong>, Acc <strong>{gift.accountNumber}</strong>).
+                  Verify recipient: <strong>{gift.businessName}</strong> for account <strong>{gift.accountName}</strong> (Paybill <strong>{gift.paybill}</strong>, Acc <strong>{gift.accountNumber}</strong>).
                 </li>
                 <li>Enter your <strong>M-Pesa PIN</strong> and press <strong>OK</strong>.</li>
               </ol>
             </div>
+
+            {errorMsg && (
+              <p
+                className="form-error"
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: '4px',
+                  fontSize: '0.88rem',
+                  margin: '12px 0',
+                  background: '#ffeef0',
+                  color: '#a02334',
+                  border: '1px solid #f5c2c7',
+                }}
+                role="status"
+              >
+                {errorMsg}
+              </p>
+            )}
 
             <div className="stk-live-pulse">
               <span className="live-dot" />
@@ -431,6 +345,7 @@ export default function GiftForm({
                   if (pollInterval.current) clearInterval(pollInterval.current);
                   setFlowState('form');
                   setBusy(false);
+                  setErrorMsg('');
                 }}
               >
                 Cancel / Change Phone Number
@@ -438,49 +353,11 @@ export default function GiftForm({
             </div>
           </div>
         ) : (
-          /* ---------- VIEW 3: Internal Input Form ---------- */
-          <form onSubmit={method === 'mpesa' ? handleMpesaSubmit : handleCardSubmit}>
-            <p className="eyebrow" style={{ margin: '0 0 6px' }}>
-              {method === 'mpesa' ? 'Get an M-Pesa prompt on your phone' : 'Pay with Card or Apple Pay'}
+          /* ---------- VIEW 3: Internal M-Pesa STK Form ---------- */
+          <form onSubmit={handleMpesaSubmit}>
+            <p className="eyebrow" style={{ margin: '0 0 12px' }}>
+              Get an instant M-Pesa STK prompt on your phone
             </p>
-
-            {/* Payment Method Switcher */}
-            <div style={{ display: 'flex', gap: '8px', margin: '8px 0 16px' }}>
-              <button
-                type="button"
-                style={{
-                  padding: '7px 15px',
-                  borderRadius: '20px',
-                  fontSize: '0.84rem',
-                  cursor: 'pointer',
-                  border: method === 'mpesa' ? '1px solid var(--sage-d)' : '1px solid #d8ccb3',
-                  background: method === 'mpesa' ? 'var(--sage-d)' : '#fff',
-                  color: method === 'mpesa' ? '#fff' : 'var(--ink)',
-                  fontWeight: 500,
-                  transition: 'all 0.2s',
-                }}
-                onClick={() => setMethod('mpesa')}
-              >
-                📱 M-Pesa STK Prompt
-              </button>
-              <button
-                type="button"
-                style={{
-                  padding: '7px 15px',
-                  borderRadius: '20px',
-                  fontSize: '0.84rem',
-                  cursor: 'pointer',
-                  border: method === 'card' ? '1px solid var(--sage-d)' : '1px solid #d8ccb3',
-                  background: method === 'card' ? 'var(--sage-d)' : '#fff',
-                  color: method === 'card' ? '#fff' : 'var(--ink)',
-                  fontWeight: 500,
-                  transition: 'all 0.2s',
-                }}
-                onClick={() => setMethod('card')}
-              >
-                💳 Card / Apple Pay
-              </button>
-            </div>
 
             {/* Inputs */}
             <label htmlFor="gname">Your name</label>
@@ -492,34 +369,18 @@ export default function GiftForm({
               placeholder="e.g. Allan"
             />
 
-            {method === 'mpesa' ? (
-              <>
-                <label htmlFor="gphone">Your Safaricom number *</label>
-                <input
-                  id="gphone"
-                  inputMode="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="0712 345 678"
-                  required
-                />
-                <small className="hint left" style={{ fontSize: '0.78rem', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
-                  An instant prompt will pop up on your phone from <strong>LIPWA SOLUTIONS</strong> (Account: <strong>BRENTON KIPRUTO</strong>) to enter your M-Pesa PIN.
-                </small>
-              </>
-            ) : (
-              <>
-                <label htmlFor="gemail">Your Email Address *</label>
-                <input
-                  id="gemail"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="For your payment receipt"
-                  required
-                />
-              </>
-            )}
+            <label htmlFor="gphone">Your Safaricom number *</label>
+            <input
+              id="gphone"
+              inputMode="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="0712 345 678"
+              required
+            />
+            <small className="hint left" style={{ fontSize: '0.78rem', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
+              An instant prompt will pop up on your phone from <strong>{gift.businessName}</strong> (Account: <strong>{gift.accountName}</strong>) to enter your M-Pesa PIN.
+            </small>
 
             <label htmlFor="gamt">Amount (KES) *</label>
             <input
@@ -554,6 +415,12 @@ export default function GiftForm({
               style={{ width: '100%', padding: '10px 12px', border: '1px solid #d8ccb3', background: '#fff', font: 'inherit', borderRadius: '2px', resize: 'vertical' }}
             />
 
+            {!payheroEnabled && (
+              <p className="notice" style={{ marginTop: '12px' }}>
+                Instant M-Pesa prompt is currently unavailable. Please use the Paybill details on the left.
+              </p>
+            )}
+
             {errorMsg && (
               <p
                 className="form-error"
@@ -575,14 +442,12 @@ export default function GiftForm({
             <button
               className="btn solid"
               type="submit"
-              disabled={busy}
+              disabled={busy || !payheroEnabled}
               style={{ width: '100%', marginTop: '12px', padding: '14px', fontSize: '1.02rem' }}
             >
               {busy
                 ? 'Sending STK Prompt to Phone…'
-                : method === 'mpesa'
-                  ? `Send M-Pesa STK Prompt (KES ${Number(amount || 0).toLocaleString('en-KE')})`
-                  : `Pay with Card / Apple Pay (KES ${Number(amount || 0).toLocaleString('en-KE')})`}
+                : `Send M-Pesa STK Prompt (KES ${Number(amount || 0).toLocaleString('en-KE')})`}
             </button>
           </form>
         )}

@@ -15,7 +15,7 @@ export default function BookingsTable({ bookings }: { bookings: BookingRow[] }) 
   const shown = filter === 'all' ? bookings : bookings.filter((b) => b.status === filter);
 
   async function cancel(b: BookingRow) {
-    if (!confirm(`Cancel ${b.reference} (${b.full_name})? No money is moved from here. Refunds are made in the Paystack dashboard.`)) return;
+    if (!confirm(`Cancel ${b.reference} (${b.full_name})? No money is moved from here. Refunds are handled directly via M-Pesa / PayHero.`)) return;
     setBusy(b.id);
     setMsg(null);
     const res = await fetch('/api/admin/bookings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: b.id, action: 'cancel' }) });
@@ -65,7 +65,7 @@ export default function BookingsTable({ bookings }: { bookings: BookingRow[] }) 
           ))}
         </tbody>
       </table>
-      <p className="hint">Paid bookings cannot be cancelled here: refund them in your Paystack dashboard. Rows marked “review” had a payment whose amount did not match, or arrived for a cancelled booking.</p>
+      <p className="hint">Paid bookings cannot be cancelled here: handle refunds directly via M-Pesa / PayHero. Rows marked “review” had a payment whose amount did not match, or arrived for a cancelled booking.</p>
     </div>
   );
 }

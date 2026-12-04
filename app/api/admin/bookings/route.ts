@@ -3,7 +3,7 @@ import { requireAdminApi } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
 
-/** Admin: cancel an unpaid booking. Paid bookings are refunded in the Paystack dashboard, never from here. */
+/** Admin: cancel an unpaid booking. Paid bookings are refunded directly via M-Pesa / PayHero, never from here. */
 export async function PATCH(req: Request) {
   const denied = await requireAdminApi(req);
   if (denied) return denied;

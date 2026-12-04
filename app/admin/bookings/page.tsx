@@ -25,7 +25,7 @@ export default async function BookingsPage() {
     <>
       <h1>Room bookings</h1>
       <div className="stats">
-        <div><b>KES {revenue.toLocaleString('en-KE')}</b><span>Paid (settles to your bank via Paystack)</span></div>
+        <div><b>KES {revenue.toLocaleString('en-KE')}</b><span>Paid via PayHero M-Pesa (Paybill 862862)</span></div>
         <div><b>{paid.length}</b><span>Paid bookings · {roomNights} room-nights</span></div>
         <div><b>{pending}</b><span>Awaiting payment</span></div>
         <div><b>{review}</b><span>Need review</span></div>

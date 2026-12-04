@@ -2,14 +2,15 @@ import { getAdminClient } from '@/lib/supabase/admin';
 import { getSessionToken, getSiteAccess } from '@/lib/guest-session';
 import { getInvitation } from '@/lib/invitations/validation';
 import { newReference, parseBooking, roomsLeft } from '@/lib/bookings';
-import { initializeTransaction, paystackConfigured, getSiteUrl } from '@/lib/paystack';
+import { initiatePayHeroStk, payheroConfigured, getSiteUrl } from '@/lib/payhero';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Creates a pending booking (price computed on the server) and a Paystack checkout.
- * Returns { url } for the browser to redirect to. Nothing is confirmed until Paystack confirms payment.
+ * Creates a pending booking (price computed on the server) and triggers an in-site
+ * PayHero M-Pesa STK Push directly to the guest's phone.
+ * Nothing is confirmed until PayHero / Safaricom confirms the M-Pesa payment.
  */
 export async function POST(req: Request) {
   const origin = req.headers.get('origin');
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
     } catch {}
   }
 
-  if (!paystackConfigured()) {
+  if (!payheroConfigured()) {
     return Response.json({ error: 'Online booking is not available yet. Please check back soon.' }, { status: 503 });
   }
   // Loose limit on every request (so form typos don't lock a guest out); strict limit below applies only to real bookings.
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
   const parsed = parseBooking(body);
   if ('error' in parsed) return Response.json({ error: parsed.error }, { status: 400 });
   const { input, hotel, room, nights, total } = parsed;
-  // Each valid request creates a database row and a Paystack checkout, so it is limited more tightly.
+  // Each valid request creates a database row and triggers a PayHero STK push, so it is limited more tightly.
   if (!rateLimit(`book-create:${clientIp(req)}`, 8, 10 * 60_000)) {
     return Response.json({ error: 'Too many bookings from this connection. Please wait a few minutes.' }, { status: 429 });
   }
@@ -105,17 +106,36 @@ export async function POST(req: Request) {
 
   try {
     const site = getSiteUrl(req);
-    const { authorizationUrl } = await initializeTransaction({
-      email: input.email,
-      amountMinor: total * 100,
-      currency: 'KES',
+    const stk = await initiatePayHeroStk({
+      amount: total,
+      phone: input.phone,
       reference,
-      callbackUrl: `${site}/stay/booking/${reference}`,
-      metadata: { hotel: hotel.name, room: room.name, nights, rooms: input.rooms, guest: input.fullName },
+      customerName: input.fullName,
+      callbackUrl: `${site}/api/payhero/callback`,
+      req,
     });
-    return Response.json({ ok: true, url: authorizationUrl, reference });
+
+    if (!stk.success) {
+      await db
+        .from('wedding_bookings')
+        .update({ status: 'failed', payment_note: stk.message, updated_at: new Date().toISOString() })
+        .eq('reference', reference);
+      return Response.json({ error: stk.message || 'Could not send M-Pesa prompt. Please try again.' }, { status: 502 });
+    }
+
+    return Response.json({
+      ok: true,
+      reference,
+      total,
+      phone: input.phone,
+      status: 'pending',
+      message: stk.message,
+    });
   } catch {
-    await db.from('wedding_bookings').update({ status: 'failed', payment_note: 'Could not start Paystack checkout.', updated_at: new Date().toISOString() }).eq('reference', reference);
-    return Response.json({ error: 'We could not start the payment. Please try again in a moment.' }, { status: 502 });
+    await db
+      .from('wedding_bookings')
+      .update({ status: 'failed', payment_note: 'Could not reach PayHero M-Pesa gateway.', updated_at: new Date().toISOString() })
+      .eq('reference', reference);
+    return Response.json({ error: 'We could not send the M-Pesa prompt. Please try again in a moment.' }, { status: 502 });
   }
 }

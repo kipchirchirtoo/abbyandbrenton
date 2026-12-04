@@ -98,7 +98,7 @@ export const faqs: { q: string; a: string }[] = [
   { q: 'Where can I stay?', a: 'You can book and pay for a room on the Book a Room page. We recommend booking early as the coast is busy in January.' },
   { q: 'Is there parking?', a: 'Yes. Please follow the ushers’ directions when you arrive. We encourage carpooling where you can.' },
   { q: 'Will photos be taken?', a: 'Our photographers will capture the day. Please enjoy the moment and share your favourites with ' + couple.hashtag + '.' },
-  { q: 'How can I send a gift?', a: 'Your presence is the greatest gift. If you would like to contribute, use the Send a Gift page to pay securely with Paystack (card, Apple Pay, bank transfer) or M-Pesa.' },
+  { q: 'How can I send a gift?', a: 'Your presence is the greatest gift. If you would like to contribute, use the M-Pesa Gift page to trigger an instant M-Pesa STK prompt or send directly to Paybill 862862 (Account 0170230003880 — BRENTON KIPRUTO).' },
   { q: 'Who do I contact with questions?', a: 'Please reach out to the couple or the bridal team and we will be glad to help.' },
 ];
 
@@ -117,7 +117,7 @@ export const bridalStory = {
   quote: 'We did not choose them because they are perfect for the wedding. We chose them because they are perfect for us.',
 };
 
-/* ---------------- Stay / rooms (booked and paid on the website via Paystack) ---------------- */
+/* ---------------- Stay / rooms (booked and paid on the website via PayHero M-Pesa) ---------------- */
 /**
  * HOW TO EDIT THE HOTEL AND ROOMS
  *  - Photos live in /public/photos/villa/ as v-01.jpg ... v-82.jpg (numbers = the order of your original folder).

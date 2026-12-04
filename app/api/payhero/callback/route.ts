@@ -1,7 +1,12 @@
 import { getAdminClient } from '@/lib/supabase/admin';
+import { applyPayHeroBookingResult } from '@/lib/bookings';
 
 export const dynamic = 'force-dynamic';
 
+/**
+ * PayHero webhook callback for BOTH wedding gifts (GF-...) and room bookings (AB-...).
+ * PayHero posts transaction outcomes here once a guest enters or cancels their M-Pesa PIN.
+ */
 export async function POST(req: Request) {
   let body: unknown;
   try {
@@ -15,19 +20,32 @@ export async function POST(req: Request) {
     ? payload.response
     : payload) as Record<string, unknown>;
 
-  const externalRef = String(response.ExternalReference || payload.external_reference || '');
-  const receipt = String(response.MpesaReceiptNumber || payload.mpesa_receipt || '');
+  const externalRef = String(response.ExternalReference || payload.external_reference || '').trim();
+  const receipt = String(response.MpesaReceiptNumber || payload.mpesa_receipt || '').trim();
   const statusStr = String(response.Status || payload.status || '').toLowerCase();
   const resultCode = Number(response.ResultCode ?? payload.result_code);
+  const amount = Number(response.Amount ?? payload.amount ?? 0);
   const resultDesc = String(response.ResultDesc || payload.result_desc || 'PayHero M-Pesa transaction');
 
   if (!externalRef) {
     return Response.json({ ok: true, message: 'No reference' });
   }
 
-  const db = getAdminClient();
   const isSuccess = statusStr === 'success' || resultCode === 0;
 
+  // Room booking callback (AB-...)
+  if (externalRef.startsWith('AB-')) {
+    await applyPayHeroBookingResult(externalRef, {
+      success: isSuccess,
+      amount: Number.isFinite(amount) ? amount : 0,
+      receipt: receipt || externalRef,
+      note: resultDesc,
+    });
+    return Response.json({ status: 'success', received: true });
+  }
+
+  // Wedding gift callback (GF-... / GIFT-...)
+  const db = getAdminClient();
   if (isSuccess) {
     await db
       .from('wedding_gifts')
@@ -37,7 +55,8 @@ export async function POST(req: Request) {
         result_desc: resultDesc,
         updated_at: new Date().toISOString(),
       })
-      .eq('checkout_request_id', externalRef);
+      .eq('checkout_request_id', externalRef)
+      .neq('status', 'success');
   } else {
     await db
       .from('wedding_gifts')
@@ -46,7 +65,8 @@ export async function POST(req: Request) {
         result_desc: resultDesc,
         updated_at: new Date().toISOString(),
       })
-      .eq('checkout_request_id', externalRef);
+      .eq('checkout_request_id', externalRef)
+      .eq('status', 'pending');
   }
 
   return Response.json({ status: 'success', received: true });

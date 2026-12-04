@@ -1,7 +1,7 @@
 import { getSiteAccess, getSessionToken } from '@/lib/guest-session';
 import { getInvitation } from '@/lib/invitations/validation';
-import { paystackConfigured, getSiteUrl } from '@/lib/paystack';
-import { createPaystackGift } from '@/lib/gifts';
+import { payheroConfigured } from '@/lib/payhero';
+import { chargePayHeroMpesaGift } from '@/lib/gifts';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
@@ -18,12 +18,15 @@ export async function POST(req: Request) {
     } catch {}
   }
 
-  if (!paystackConfigured()) {
-    return Response.json({ error: 'Online payments are currently unavailable. Please check back soon or send via M-Pesa.' }, { status: 503 });
+  if (!payheroConfigured()) {
+    return Response.json(
+      { error: 'M-Pesa prompt is currently unavailable. Please use the Paybill details on the left.' },
+      { status: 503 },
+    );
   }
 
-  if (!rateLimit(`gift-any:${clientIp(req)}`, 40, 10 * 60_000)) {
-    return Response.json({ error: 'Too many attempts. Please wait a few minutes and try again.' }, { status: 429 });
+  if (!rateLimit(`gift-charge:${clientIp(req)}`, 20, 10 * 60_000)) {
+    return Response.json({ error: 'Too many requests. Please wait a minute and try again.' }, { status: 429 });
   }
 
   const access = await getSiteAccess();
@@ -40,24 +43,16 @@ export async function POST(req: Request) {
 
   const data = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   const amount = Number(data.amount);
-  const rawEmail = String(data.email ?? '').trim();
-  const name = String(data.name ?? '').trim();
   const phone = String(data.phone ?? '').trim();
+  const name = String(data.name ?? '').trim();
   const notes = String(data.notes ?? '').trim();
-  const channel = (data.channel === 'mobile_money' || data.channel === 'card') ? data.channel : 'all';
 
   if (!Number.isFinite(amount) || amount < 10) {
     return Response.json({ error: 'Please enter a valid gift amount (at least KES 10).' }, { status: 400 });
   }
 
-  const cleanDigits = phone.replace(/\D/g, '');
-  const email =
-    rawEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)
-      ? rawEmail
-      : `${cleanDigits || 'guest'}@abigaelandbrenton.com`;
-
-  if (!rateLimit(`gift-create:${clientIp(req)}`, 10, 10 * 60_000)) {
-    return Response.json({ error: 'Too many attempts from this connection. Please wait a few minutes.' }, { status: 429 });
+  if (!phone || phone.replace(/\D/g, '').length < 9) {
+    return Response.json({ error: 'Please enter a valid Safaricom phone number, e.g. 0712 345 678.' }, { status: 400 });
   }
 
   let guestId: string | null = null;
@@ -68,21 +63,20 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { authorizationUrl, reference } = await createPaystackGift(
-      {
-        amount,
-        email,
-        name,
-        phone,
-        notes,
-        guestId,
-        channel,
-      },
-      getSiteUrl(req),
-    );
+    const res = await chargePayHeroMpesaGift({
+      amount,
+      phone,
+      name,
+      notes,
+      guestId,
+      req,
+    });
 
-    return Response.json({ ok: true, url: authorizationUrl, reference });
+    return Response.json(res);
   } catch (err) {
-    return Response.json({ error: err instanceof Error ? err.message : 'Could not initialize Paystack payment.' }, { status: 500 });
+    return Response.json(
+      { error: err instanceof Error ? err.message : 'Could not trigger M-Pesa prompt.' },
+      { status: 500 },
+    );
   }
 }

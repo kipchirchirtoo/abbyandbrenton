@@ -6,7 +6,7 @@ import PrivateAccess from '@/components/PrivateAccess';
 import { getSiteAccess } from '@/lib/guest-session';
 import { stay } from '@/lib/content';
 import { bookableHotels, bookingPreview, roomsLeft } from '@/lib/bookings';
-import { paystackConfigured } from '@/lib/paystack';
+import { payheroConfigured } from '@/lib/payhero';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Book a Room — Abigael & Brenton' };
@@ -48,7 +48,7 @@ export default async function Stay() {
         <h2>Rooms &amp; booking</h2>
         <StayBooking
           hotels={hotels}
-          paymentReady={paystackConfigured()}
+          paymentReady={payheroConfigured()}
           preview={bookingPreview() && hotels.some((h) => h.rooms.some((r) => r.sample))}
           minDate={stay.minDate}
           maxDate={stay.maxDate}

@@ -5,8 +5,8 @@ import PageHero from '@/components/site/PageHero';
 import PrivateAccess from '@/components/PrivateAccess';
 import { getSiteAccess } from '@/lib/guest-session';
 import { getAdminClient } from '@/lib/supabase/admin';
-import { applyPaystackResult, type BookingRow } from '@/lib/bookings';
-import { paystackConfigured, verifyTransaction } from '@/lib/paystack';
+import { applyPayHeroBookingResult, type BookingRow } from '@/lib/bookings';
+import { payheroConfigured, verifyPayHeroTransaction } from '@/lib/payhero';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Your booking — Abigael & Brenton', robots: { index: false, follow: false } };
@@ -29,11 +29,15 @@ export default async function BookingStatus({ params }: { params: Promise<{ refe
   let booking = await load(reference);
   if (!booking) notFound();
 
-  // The browser just came back from Paystack. Don't trust the URL: ask Paystack directly (the webhook may be a moment behind).
-  if ((booking.status === 'pending' || booking.status === 'failed') && paystackConfigured()) {
-    const v = await verifyTransaction(reference).catch(() => null);
-    if (v && v.status === 'success') {
-      await applyPaystackResult(reference, { success: true, amountMinor: v.amountMinor, currency: v.currency, id: v.id });
+  // Verify directly with PayHero in case the callback is a moment behind.
+  if ((booking.status === 'pending' || booking.status === 'failed') && payheroConfigured()) {
+    const ph = await verifyPayHeroTransaction(reference).catch(() => null);
+    if (ph && ph.success) {
+      await applyPayHeroBookingResult(reference, {
+        success: true,
+        amount: ph.amount ?? booking.total,
+        receipt: ph.receipt || reference,
+      });
       booking = (await load(reference)) ?? booking;
     }
   }
@@ -41,11 +45,11 @@ export default async function BookingStatus({ params }: { params: Promise<{ refe
   const b = booking;
   const view =
     b.status === 'paid'
-      ? { script: 'Booking confirmed', text: 'Thank you! Your payment was received and your room is booked.' }
+      ? { script: 'Booking confirmed', text: 'Thank you! Your M-Pesa payment was received and your room is booked.' }
       : b.status === 'review'
         ? { script: 'We’re checking your payment', text: 'We received your payment and the team is confirming your booking. You will hear from us shortly.' }
         : b.status === 'pending'
-          ? { script: 'Confirming your payment', text: 'We have not received confirmation yet. If you completed the payment, please refresh this page in a minute.' }
+          ? { script: 'Confirming your payment', text: 'We have not received M-Pesa confirmation yet. If you completed the payment, please refresh this page in a minute.' }
           : { script: 'Booking not completed', text: 'This payment did not go through, so no room has been booked. You can try again.' };
 
   return (

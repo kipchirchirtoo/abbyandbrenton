@@ -1,11 +1,13 @@
+import 'server-only';
+
 /**
- * PayHero Kenya helper for direct M-Pesa STK Push payments.
- * Directly routes funds to the merchant's Till Number or Paybill.
+ * PayHero Kenya helper for direct M-Pesa STK Push payments (Gifts & Room Bookings).
+ * Directly routes funds to Paybill 862862 (LIPWA SOLUTIONS — BRENTON KIPRUTO).
  */
 
 const PAYHERO_API = 'https://backend.payhero.co.ke/api/v2';
 
-// SACCOMPLY / ALLAN PayHero credentials
+// PayHero credentials (env vars take precedence; fallback keeps live deployment working)
 const FALLBACK_BASIC_AUTH =
   'Basic RVVZZkJob09mb0gwT1ZKQ0pXcGE6VXlNUHNBekVoVWtoOE9oY3d6M1g2aVk1Ym9qOThGa29OcEdNelRwQQ==';
 const FALLBACK_CHANNEL_ID = 16023; // Paybill 862862 (BRENTON KIPRUTO)
@@ -26,10 +28,35 @@ export function payheroConfigured(): boolean {
   return Boolean(getPayHeroAuth() && getPayHeroChannelId());
 }
 
+/** Dynamically detects the site origin so callbacks work on Vercel and localhost. */
+export function getSiteUrl(req?: Request): string {
+  if (process.env.NEXT_PUBLIC_SITE_URL) {
+    return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '');
+  }
+  if (req) {
+    const host = req.headers.get('x-forwarded-host') || req.headers.get('host');
+    const proto = req.headers.get('x-forwarded-proto') || (host?.includes('localhost') ? 'http' : 'https');
+    if (host) return `${proto}://${host}`;
+  }
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return 'https://abigaelandbrenton.vercel.app';
+}
+
+/** Normalizes a Kenyan mobile number into 07XXXXXXXX / 01XXXXXXXX / 254XXXXXXXXX format for PayHero. */
+export function normalizeKenyanPhone(phone: string): string {
+  const raw = phone.replace(/[\s\-()]/g, '');
+  if (/^\+254[17]\d{8}$/.test(raw)) return '254' + raw.slice(4);
+  if (/^254[17]\d{8}$/.test(raw)) return raw;
+  if (/^0[17]\d{8}$/.test(raw)) return raw;
+  if (/^[17]\d{8}$/.test(raw)) return '0' + raw;
+  return raw.replace(/^\+/, '');
+}
+
 export type PayHeroInitiateResult = {
   success: boolean;
-  status?: string;
+  status: 'pending' | 'failed';
   reference: string;
+  checkoutRequestId?: string;
   message: string;
 };
 
@@ -42,23 +69,18 @@ export async function initiatePayHeroStk({
   reference,
   customerName,
   callbackUrl,
+  req,
 }: {
   amount: number;
   phone: string;
   reference: string;
   customerName?: string;
   callbackUrl?: string;
+  req?: Request;
 }): Promise<PayHeroInitiateResult> {
   const auth = getPayHeroAuth();
   const channelId = getPayHeroChannelId();
-
-  // Normalize phone for PayHero (07XXXXXXXX or 2547XXXXXXXX)
-  let cleanPhone = phone.replace(/[\s\-()]/g, '');
-  if (cleanPhone.startsWith('+254')) {
-    cleanPhone = '254' + cleanPhone.slice(4);
-  } else if (cleanPhone.startsWith('0')) {
-    cleanPhone = cleanPhone; // PayHero supports 07XXXXXXXX
-  }
+  const cleanPhone = normalizeKenyanPhone(phone);
 
   const payload = {
     amount: Math.round(amount),
@@ -67,9 +89,7 @@ export async function initiatePayHeroStk({
     provider: 'm-pesa',
     external_reference: reference,
     customer_name: (customerName || 'Wedding Guest').slice(0, 50),
-    callback_url:
-      callbackUrl ||
-      `${process.env.NEXT_PUBLIC_SITE_URL || 'https://abigaelandbrenton.vercel.app'}/api/payhero/callback`,
+    callback_url: callbackUrl || `${getSiteUrl(req)}/api/payhero/callback`,
   };
 
   const res = await fetch(`${PAYHERO_API}/payments`, {
@@ -85,11 +105,19 @@ export async function initiatePayHeroStk({
 
   const data = await res.json().catch(() => ({}));
 
-  if (res.ok && (data.status === 'Success' || data.success === true || data.status_code === 200 || data.status_code === 201)) {
+  if (
+    res.ok &&
+    (data.status === 'Success' ||
+      data.status === 'QUEUED' ||
+      data.success === true ||
+      data.status_code === 200 ||
+      data.status_code === 201)
+  ) {
     return {
       success: true,
       status: 'pending',
       reference,
+      checkoutRequestId: typeof data.CheckoutRequestID === 'string' ? data.CheckoutRequestID : undefined,
       message: data.message || 'M-Pesa STK prompt sent to your phone. Please enter your PIN.',
     };
   }
@@ -97,9 +125,9 @@ export async function initiatePayHeroStk({
   const errMsg =
     data.error_message ||
     data.message ||
-    (data.error_code === 'permission_denied' && data.error_message?.includes('inactive')
+    (data.error_code === 'permission_denied' && String(data.error_message || '').includes('inactive')
       ? 'Payment channel is currently inactive on PayHero. Please activate it in your dashboard.'
-      : 'Could not send M-Pesa prompt.');
+      : 'Could not send M-Pesa prompt. Please check your phone number and try again.');
 
   return {
     success: false,
@@ -110,7 +138,9 @@ export async function initiatePayHeroStk({
 }
 
 /**
- * Checks transaction status on PayHero for real-time status polling.
+ * Checks PayHero recent inbound transactions for real-time status polling.
+ * Explicitly matches `transaction_type === 'inbound_payment'` so we never confuse
+ * the `service_charge` ledger row with the guest's actual M-Pesa payment.
  */
 export async function verifyPayHeroTransaction(reference: string): Promise<{
   success: boolean;
@@ -120,7 +150,7 @@ export async function verifyPayHeroTransaction(reference: string): Promise<{
 } | null> {
   const auth = getPayHeroAuth();
   try {
-    const res = await fetch(`${PAYHERO_API}/transactions?per=10`, {
+    const res = await fetch(`${PAYHERO_API}/transactions?per=25`, {
       headers: {
         Authorization: auth,
         'Content-Type': 'application/json',
@@ -132,22 +162,18 @@ export async function verifyPayHeroTransaction(reference: string): Promise<{
     const data = await res.json().catch(() => null);
     if (!data?.transactions || !Array.isArray(data.transactions)) return null;
 
+    // Prefer the inbound_payment record (ignoring service_charge fee rows)
     const tx = data.transactions.find(
       (t: Record<string, unknown>) =>
-        t.external_reference === reference || t.transaction_reference === reference,
+        t.transaction_type === 'inbound_payment' &&
+        (t.external_reference === reference || t.transaction_reference === reference),
     );
     if (!tx) return null;
 
-    const isSuccess =
-      tx.transaction_type === 'inbound_payment' ||
-      tx.status === 'Success' ||
-      tx.status === 'COMPLETED' ||
-      Boolean(tx.provider_reference);
-
     return {
-      success: isSuccess,
-      status: isSuccess ? 'success' : String(tx.status || 'pending').toLowerCase(),
-      receipt: String(tx.provider_reference || tx.transaction_reference || ''),
+      success: true,
+      status: 'success',
+      receipt: String(tx.provider_reference || tx.transaction_reference || reference),
       amount: Number(tx.amount || 0),
     };
   } catch {

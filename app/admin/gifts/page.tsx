@@ -29,11 +29,11 @@ export default async function GiftsPage() {
   const received = gifts.filter((g) => g.status === 'success');
   const total = received.reduce((n, g) => n + g.amount, 0);
 
-  const paystackGifts = received.filter((g) => g.merchant_request_id === 'paystack' || g.checkout_request_id?.startsWith('GF-'));
-  const paystackTotal = paystackGifts.reduce((n, g) => n + g.amount, 0);
+  const payheroGifts = received.filter((g) => g.merchant_request_id === 'payhero');
+  const payheroTotal = payheroGifts.reduce((n, g) => n + g.amount, 0);
 
-  const mpesaGifts = received.filter((g) => g.merchant_request_id !== 'paystack' && !g.checkout_request_id?.startsWith('GF-'));
-  const mpesaTotal = mpesaGifts.reduce((n, g) => n + g.amount, 0);
+  const otherGifts = received.filter((g) => g.merchant_request_id !== 'payhero');
+  const otherTotal = otherGifts.reduce((n, g) => n + g.amount, 0);
 
   const guestName = (g: Gift) => (Array.isArray(g.wedding_guests) ? g.wedding_guests[0] : g.wedding_guests)?.full_name;
 
@@ -41,15 +41,15 @@ export default async function GiftsPage() {
     <>
       <h1>Wedding Gifts</h1>
       <div className="stats" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
-        <div><b>KES {total.toLocaleString('en-KE')}</b><span>Total Received</span></div>
-        <div><b>KES {paystackTotal.toLocaleString('en-KE')}</b><span>Paystack ({paystackGifts.length})</span></div>
-        <div><b>KES {mpesaTotal.toLocaleString('en-KE')}</b><span>M-Pesa ({mpesaGifts.length})</span></div>
+        <div><b>KES {total.toLocaleString('en-KE')}</b><span>Total Received ({received.length})</span></div>
+        <div><b>KES {payheroTotal.toLocaleString('en-KE')}</b><span>PayHero M-Pesa ({payheroGifts.length})</span></div>
+        {otherGifts.length > 0 && <div><b>KES {otherTotal.toLocaleString('en-KE')}</b><span>Earlier M-Pesa ({otherGifts.length})</span></div>}
         <div><b>{gifts.filter((g) => g.status === 'pending').length}</b><span>Pending</span></div>
       </div>
       <div className="admin-card table-wrap">
         <p className="hint">
-          Contributions processed through Paystack (Cards, Bank Transfer, Apple Pay) and on-site M-Pesa appear here.
-          Direct transfers outside the platform are not tracked.
+          Contributions processed through on-site PayHero M-Pesa STK push (Paybill 862862 · LIPWA SOLUTIONS) appear here.
+          Manual transfers outside the website are not tracked automatically.
         </p>
         <table>
           <thead>
@@ -67,7 +67,7 @@ export default async function GiftsPage() {
           <tbody>
             {gifts.length === 0 && <tr><td colSpan={8} className="hint">No gifts received yet.</td></tr>}
             {gifts.map((g) => {
-              const isPaystack = g.merchant_request_id === 'paystack' || g.checkout_request_id?.startsWith('GF-');
+              const isPayhero = g.merchant_request_id === 'payhero';
               return (
                 <tr key={g.id}>
                   <td>{new Date(g.created_at).toLocaleString('en-GB', { timeZone: 'Africa/Nairobi' })}</td>
@@ -75,13 +75,13 @@ export default async function GiftsPage() {
                     <span
                       className="pill accepted"
                       style={{
-                        background: isPaystack ? '#0ba4db' : '#00a859',
+                        background: '#00a859',
                         color: '#fff',
                         fontWeight: 600,
                         fontSize: '0.72rem',
                       }}
                     >
-                      {isPaystack ? 'Paystack' : 'M-Pesa'}
+                      {isPayhero ? 'PayHero M-Pesa' : 'M-Pesa'}
                     </span>
                   </td>
                   <td>{g.giver_name || guestName(g) || '—'}</td>

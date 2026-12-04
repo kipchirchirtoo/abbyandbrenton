@@ -37,19 +37,17 @@ Controls: revoke (also rotates the hash), expiry (22 Jan 2027), resend always is
 `PRIVATE_MODE=true` makes every page show a neutral "by invitation only" screen (and no event details in `<head>`)
 unless the visitor has a valid invitation. **Every page checks access itself** (a layout check alone can be bypassed).
 
-## M-Pesa gifts
+## M-Pesa gifts (PayHero)
 
-- The gift page always shows the manual number (`gift.mpesaNumber` in `lib/content.ts`).
-- **Prompt on the guest's phone (STK push)** needs Safaricom Daraja credentials (`MPESA_*` in `.env.example`) and pays a
-  **Paybill or Till**, not a personal phone number. Without them the page shows the manual number only.
-- Register `https://YOUR-SITE/api/mpesa/callback/<MPESA_CALLBACK_SECRET>` as the callback. Results appear at `/admin/gifts`
-  (phone numbers are stored masked).
+- The gift page shows the manual Paybill (`862862`, Account `0170230003880` — `LIPWA SOLUTIONS` / `BRENTON KIPRUTO`) and phone (`0716 355 642`) in `lib/content.ts`.
+- **Prompt on the guest's phone (STK push)** runs through PayHero Kenya (`PAYHERO_BASIC_AUTH` & `PAYHERO_CHANNEL_ID` in `.env.example`).
+- Callbacks are handled automatically at `https://YOUR-SITE/api/payhero/callback`. Results appear at `/admin/gifts`.
 
-## Room bookings (Paystack)
+## Room bookings (PayHero M-Pesa)
 
-Guests pick a room on **Book a Room**, enter their details and pay on Paystack's hosted checkout (cards / M-Pesa).
+Guests pick a room on **Book a Room**, enter their details and pay in-site via PayHero M-Pesa STK push (no external redirects).
 Every booking, with the guest's name, email, phone, dates, room and total, appears at `/admin/bookings`
-(filter, cancel unpaid ones, export CSV). Money settles to the **bank account set in your Paystack dashboard**.
+(filter, cancel unpaid ones, export CSV). Money goes directly to your configured PayHero payment channel (Paybill `862862`).
 
 - **Hotels, rooms, prices and photos** are in `lib/content.ts` (`stay.hotels`). Rooms with `published: false` are
   hidden from guests and cannot be booked. Prices are whole KES per unit per night.
@@ -57,13 +55,11 @@ Every booking, with the guest's name, email, phone, dates, room and total, appea
   `v(12)` means photo 12; move numbers between the hotel `gallery` and each room's `images` to re-organise. The villa gallery shows to everyone;
   room cards (with prices) only appear once a room is `published: true`.
 - The **server** computes the total; the browser never sets a price.
-- A booking is only confirmed when Paystack confirms the payment **and** the amount and currency match what the server priced
-  (webhook with HMAC-SHA512 signature check, plus a direct verify call when the guest returns). Mismatches go to "review".
-- Set the webhook in Paystack: Settings → API Keys & Webhooks → `https://YOUR-SITE/api/paystack/webhook`.
-- Use `sk_test_…` while testing; switch to `sk_live_…` for real money. KES availability depends on your Paystack account.
+- A booking is only confirmed when PayHero confirms the M-Pesa payment **and** the amount matches what the server priced
+  (callback at `/api/payhero/callback` plus live status verification via `/api/bookings/status`). Mismatches go to "review".
 - Set `BOOKING_PREVIEW=true` locally only, to preview the SAMPLE rooms.
 - A confirmation email is sent through Resend when it is configured.
-- Refunds are made in the Paystack dashboard (the admin page cannot move money).
+- Refunds are handled directly via M-Pesa / PayHero (the admin page cannot move money).
 
 ## Setup checklist
 

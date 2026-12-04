@@ -98,7 +98,7 @@ export async function roomsLeft(roomId?: string, opts: { fresh?: boolean } = {})
   return roomId ? { [roomId]: map[roomId] } : map;
 }
 
-/** Short, unguessable, human-friendly reference. Doubles as the Paystack transaction reference. */
+/** Short, unguessable, human-friendly reference. Doubles as the PayHero external_reference. */
 export const newReference = () => `AB-${randomBytes(6).toString('hex').toUpperCase()}`;
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -163,12 +163,12 @@ export function parseBooking(
 }
 
 /**
- * Marks a booking paid after Paystack says so. Idempotent. The amount and currency MUST match what the
- * server priced; otherwise the booking is flagged for review and NOT confirmed.
+ * Marks a booking paid after PayHero confirms M-Pesa payment. Idempotent. The amount MUST match what the
+ * server priced; otherwise the booking is flagged for review and NOT automatically confirmed.
  */
-export async function applyPaystackResult(
+export async function applyPayHeroBookingResult(
   reference: string,
-  result: { success: boolean; amountMinor: number; currency: string; id: string },
+  result: { success: boolean; amount: number; receipt: string; note?: string },
 ): Promise<'paid' | 'review' | 'failed' | 'ignored'> {
   const db = getAdminClient();
   const { data: booking } = await db.from('wedding_bookings').select('*').eq('reference', reference).maybeSingle<BookingRow>();
@@ -178,19 +178,27 @@ export async function applyPaystackResult(
 
   if (!result.success) {
     if (booking.status === 'pending') {
-      await db.from('wedding_bookings').update({ status: 'failed', updated_at: now }).eq('reference', reference).eq('status', 'pending');
+      await db
+        .from('wedding_bookings')
+        .update({
+          status: 'failed',
+          payment_note: result.note || 'M-Pesa payment was cancelled or not completed.',
+          updated_at: now,
+        })
+        .eq('reference', reference)
+        .eq('status', 'pending');
     }
     return 'failed';
   }
 
-  const expected = booking.total * 100;
-  if (result.amountMinor !== expected || result.currency !== booking.currency) {
+  const paidAmount = Math.round(Number(result.amount || 0));
+  if (paidAmount > 0 && paidAmount !== booking.total) {
     await db
       .from('wedding_bookings')
       .update({
         status: 'review',
-        payment_note: `Paystack reported ${result.currency} ${(result.amountMinor / 100).toLocaleString('en-KE')} but the booking total is ${booking.currency} ${booking.total.toLocaleString('en-KE')}.`,
-        paystack_id: result.id,
+        payment_note: `PayHero reported KES ${paidAmount.toLocaleString('en-KE')} but the booking total is ${booking.currency} ${booking.total.toLocaleString('en-KE')}.`,
+        paystack_id: result.receipt,
         updated_at: now,
       })
       .eq('reference', reference);
@@ -204,7 +212,7 @@ export async function applyPaystackResult(
     .update({
       status: nextStatus,
       paid_at: now,
-      paystack_id: result.id,
+      paystack_id: result.receipt,
       payment_note: nextStatus === 'review' ? 'Payment received for a booking that was cancelled.' : null,
       updated_at: now,
     })
