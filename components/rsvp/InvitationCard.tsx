@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toPng } from 'html-to-image';
 import type { CardData } from '@/lib/rsvp/types';
 import EventIcon from '@/components/site/EventIcon';
@@ -54,6 +54,28 @@ export default function InvitationCard({ card, viewUrl }: Props) {
   const pagesRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<'' | 'images' | 'pdf' | 'share'>('');
   const [note, setNote] = useState('');
+  const [welcome, setWelcome] = useState(false);
+  const first = card.fullName.trim().split(/\s+/)[0] ?? '';
+
+  // A welcome pop-up the first time this invitation is opened in a browser session.
+  useEffect(() => {
+    try {
+      const key = `ab-welcome-${card.reference}`;
+      if (!sessionStorage.getItem(key)) {
+        setWelcome(true);
+        sessionStorage.setItem(key, '1');
+      }
+    } catch {
+      setWelcome(true);
+    }
+  }, [card.reference]);
+
+  useEffect(() => {
+    if (!welcome) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setWelcome(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [welcome]);
 
   const party = card.total;
   const fileBase = `Abigael-Brenton-Invitation-${card.reference}`;
@@ -269,7 +291,10 @@ export default function InvitationCard({ card, viewUrl }: Props) {
           <p className="pk-hand a">abigael</p>
           <p className="pk-hand plus">+</p>
           <p className="pk-hand b">brenton</p>
-          <p className="pk-mono-verse">“And over all these virtues put on love, which binds them all together in perfect unity.” Colossians 3:14</p>
+          <div className="pk-welcome">
+            <p className="pk-welcome-script">Welcome to our wedding</p>
+            <p className="pk-welcome-text">{first}, we are so happy you will celebrate with us. Please show this pass at the entrance.</p>
+          </div>
           <div className="pk-pass">
             {card.qrDataUrl && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -289,6 +314,20 @@ export default function InvitationCard({ card, viewUrl }: Props) {
           </div>
         </section>
       </div>
+
+      {welcome && (
+        <div className="pk-modal no-print" role="dialog" aria-modal="true" aria-labelledby="pk-welcome-title" onClick={() => setWelcome(false)}>
+          <div className="pk-modal-card" onClick={(e) => e.stopPropagation()}>
+            <p className="pk-modal-small">You are invited</p>
+            <h2 id="pk-welcome-title">Welcome, {first}!</h2>
+            <p>
+              Abigael &amp; Brenton are delighted to welcome {party > 1 ? `you and your party of ${party}` : 'you'} to their wedding on {weddingDay.weekday}, {weddingDay.date} at {venue.name}, {venue.area}.
+            </p>
+            <p className="pk-modal-hint">Your personal invitation has five pages. Swipe to turn them, and keep the last page, your entry pass, ready on the day.</p>
+            <button type="button" className="btn solid" onClick={() => setWelcome(false)} autoFocus>Open my invitation</button>
+          </div>
+        </div>
+      )}
 
       <div className="pk-dots no-print" role="group" aria-label="Go to page">
         {Array.from({ length: PAGE_COUNT }, (_, i) => (
