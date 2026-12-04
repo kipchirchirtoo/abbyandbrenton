@@ -215,7 +215,23 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
       const res = await fetch('/api/admin/rsvp/link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ responseId: admin.responseId }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'failed');
-      const text = `Dear ${data.name.split(' ')[0]}, you are warmly invited to the wedding of Abigael & Brenton on Friday, 15 January 2027 at Sultan Palace, Kikambala. Here is your personal invitation (it also holds your entry QR code): ${data.viewUrl}`;
+      const text = [
+        'Greetings!',
+        '',
+        'You are warmly invited to celebrate the wedding of *Abigael & Brenton on Friday, 15th January 2027 at Sultan Palace, Kikambala, Mtwapa.*',
+        '',
+        'Please find your personal invitation, the full details and your entry QR code through the link below;',
+        `👉 ${data.viewUrl}`,
+        '',
+        'Please show the QR code on your invitation at the entrance.',
+        '',
+        '🔒 *This invitation is private and personal to you. Please do not forward or share this link with anyone.*',
+        '',
+        'We look forward to celebrating our special day with you!',
+        '',
+        'Kind regards',
+        '*Abigael & Brenton*',
+      ].join('\n');
       const url = `https://wa.me/${String(data.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
       if (win) win.location.href = url;
       else window.location.href = url;

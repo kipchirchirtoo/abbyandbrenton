@@ -5,7 +5,13 @@ import './rsvp.css';
 
 // Deliberately minimal: this applies to EVERY page, including the private-access screen.
 // Event details (date, venue) are added only by the (site) layout when the site is public.
+// metadataBase makes the link-preview image URL absolute (required by WhatsApp/Facebook/etc).
+const base =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000');
+
 export const metadata: Metadata = {
+  metadataBase: new URL(base),
   title: 'Abigael & Brenton',
 };
 
