@@ -49,7 +49,7 @@ ${r.attending ? `<p style="font-size:14px;color:#6d5558;margin:18px 0 0"><b>${es
 ${r.attending ? `<p style="text-align:center;margin:28px 0 6px"><a href="${esc(opts.viewUrl)}" style="display:inline-block;background:#5c1a27;color:#fff;text-decoration:none;padding:14px 30px;border-radius:99px;font-size:14px;letter-spacing:2px;text-transform:uppercase">View my invitation</a></p>
 <p style="text-align:center;margin:20px 0 0"><img src="${esc(opts.qrImageUrl)}" width="170" height="170" alt="Your check-in QR code" style="border:1px solid #e6cfc0"></p>
 <p style="text-align:center;font-size:13px;color:#8f6b56;margin:8px 0 0">Your check-in QR code</p>
-<p style="font-size:13px;color:#6d5558;line-height:1.6;margin:22px 0 0">Please save this email or download your invitation to your phone, and have the QR code ready when you arrive. The link above is private to you: please do not share it.</p>` : ''}
+<p style="font-size:13px;color:#6d5558;line-height:1.6;margin:22px 0 0">Your invitation is a personal five-page card with your name, the programme, the dress code and your entry QR code. Open it with the button above, then choose “Download PDF” to keep it on your phone.</p><p style="font-size:13px;color:#6d5558;line-height:1.6;margin:12px 0 0">Please save this email, and have the QR code ready when you arrive. The link above is private to you: please do not share it.</p>` : ''}
 </td></tr></table></td></tr></table></body></html>`;
 
   const text = [
