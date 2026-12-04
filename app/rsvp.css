@@ -340,3 +340,10 @@
 .pk-damask{position:absolute;inset:0;width:100%;height:100%}
 
 .pk-track.capturing .pk-page{border-radius:0}
+
+/* admin: generate & send */
+.gen-form{display:grid;gap:8px;max-width:640px;margin-top:14px}
+.gen-person{display:flex;gap:10px;align-items:center}
+.gen-person input[type=text],.gen-person>input:first-child{flex:1}
+.gen-child{display:flex;align-items:center;gap:4px;white-space:nowrap;margin:0}
+.invite-slot{margin-top:18px;padding-top:14px;border-top:1px solid rgba(110,79,63,.2)}

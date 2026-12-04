@@ -4,6 +4,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ResponseRecord } from '@/lib/rsvp/store';
 import type { RsvpMode } from '@/lib/rsvp/config';
+import { GenerateInvitation, InvitationPanel } from './AdminInvite';
 
 type Props = { records: ResponseRecord[]; mode: RsvpMode; open: boolean; closesAt: number };
 
@@ -24,6 +25,7 @@ export default function RsvpAdmin({ records, mode, open, closesAt }: Props) {
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [inviteFor, setInviteFor] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -78,6 +80,8 @@ export default function RsvpAdmin({ records, mode, open, closesAt }: Props) {
           ))}
         </div>
       </div>
+
+      <GenerateInvitation />
 
       {msg && <p className={msg.ok ? 'notice' : 'form-error'} role="status">{msg.text}</p>}
 
@@ -175,8 +179,12 @@ export default function RsvpAdmin({ records, mode, open, closesAt }: Props) {
                                 <small className="hint"> {r.emailSentAt ? `Last emailed ${fmtDateTime(r.emailSentAt)}` : 'Not emailed yet'}</small>
                               </p>
                             )}
+                            {r.attending && (
+                              <p><button className="btn solid" onClick={() => setInviteFor(inviteFor === r.id ? null : r.id)}>{inviteFor === r.id ? 'Hide invitation' : 'Invitation: PDF, email, WhatsApp'}</button></p>
+                            )}
                           </div>
                         </div>
+                        {inviteFor === r.id && <div className="invite-slot"><InvitationPanel responseId={r.id} /></div>}
                       </td>
                     </tr>
                   )}

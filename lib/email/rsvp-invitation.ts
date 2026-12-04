@@ -12,7 +12,7 @@ const esc = (s: string) =>
  * Returns what REALLY happened: 'not_configured' when no email service is set up, 'failed' when sending fails.
  * Never claims success otherwise.
  */
-export async function sendRsvpEmail(r: ResponseRecord, opts: { viewUrl: string; qrImageUrl: string; kind: 'confirmation' | 'link' }): Promise<EmailOutcome> {
+export async function sendRsvpEmail(r: ResponseRecord, opts: { viewUrl: string; qrImageUrl: string; kind: 'confirmation' | 'link' | 'pdf'; pdfBase64?: string }): Promise<EmailOutcome> {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM;
   if (!key || !from) return 'not_configured';
@@ -23,7 +23,9 @@ export async function sendRsvpEmail(r: ResponseRecord, opts: { viewUrl: string; 
 
   const intro = !r.attending
     ? `Dear ${esc(first)}, thank you for letting us know. We are sorry you cannot join us, and we will be thinking of you on the day.`
-    : opts.kind === 'link'
+    : opts.kind === 'pdf'
+      ? `Dear ${esc(first)}, your personal wedding invitation is attached to this email as a PDF. Keep it on your phone: the last page is your entry pass.`
+      : opts.kind === 'link'
       ? `Dear ${esc(first)}, here is your personal invitation link, as you asked.`
       : `Dear ${esc(first)}, thank you for confirming. We are so happy you will celebrate with us.`;
 
@@ -70,6 +72,7 @@ ${r.attending ? `<p style="text-align:center;margin:28px 0 6px"><a href="${esc(o
       subject: r.attending ? `Your invitation to Abigael & Brenton's wedding (${r.reference})` : 'Thank you for your reply',
       html,
       text,
+      ...(opts.pdfBase64 ? { attachments: [{ filename: `Abigael-Brenton-Invitation-${r.reference}.pdf`, content: opts.pdfBase64 }] } : {}),
     });
     return res.error ? 'failed' : 'sent';
   } catch {

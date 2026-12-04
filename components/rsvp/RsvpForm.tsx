@@ -415,7 +415,7 @@ function Success({ result }: { result: SubmitResult & { email: string } }) {
       {emailStatus === 'sent' && <p className="notice ok">We’ve also emailed your invitation and secure link to {email}.</p>}
       {emailStatus === 'failed' && <p className="notice warn">We couldn’t email your invitation just now. Please download it below, or copy your private link, and keep it safe.</p>}
       {emailStatus === 'not_configured' && <p className="notice">Please download your invitation below or copy your private link, and keep it on your phone for the wedding day.</p>}
-      <InvitationCard card={card} viewUrl={viewUrl} />
+      <InvitationCard card={card} viewUrl={viewUrl} emailPdfToken={viewUrl?.split('/invitation/')[1]} />
     </div>
   );
 }

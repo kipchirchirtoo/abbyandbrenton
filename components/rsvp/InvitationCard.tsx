@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { toPng } from 'html-to-image';
+import { toJpeg, toPng } from 'html-to-image';
 import type { CardData } from '@/lib/rsvp/types';
 import EventIcon from '@/components/site/EventIcon';
 import { couple, dressCode, venue, weddingDay } from '@/lib/content';
@@ -10,6 +10,10 @@ type Props = {
   card: CardData;
   /** The guest's secret link to this card (shown with a copy button when present). */
   viewUrl?: string | null;
+  /** Right after an RSVP: also email the guest their PDF (needs their secret link token). */
+  emailPdfToken?: string;
+  /** Admin mode: no welcome pop-up, plus buttons to email the PDF or send the link on WhatsApp. */
+  admin?: { responseId: string; email: string; whatsapp: string; name: string };
 };
 
 const PAGE_COUNT = 5;
@@ -86,16 +90,18 @@ function Flora() {
  * A personalised, downloadable five-page wedding invitation: cover, envelope with the guest's own name and party,
  * programme, gifts and dress code, and a closing page with the guest's unique QR code.
  */
-export default function InvitationCard({ card, viewUrl }: Props) {
+export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: Props) {
   const pagesRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<'' | 'images' | 'pdf' | 'share'>('');
   const [note, setNote] = useState('');
   const [welcome, setWelcome] = useState(false);
+  const autoSent = useRef(false);
   const cells = januaryCells();
   const first = card.fullName.trim().split(/\s+/)[0] ?? '';
 
   // A welcome pop-up the first time this invitation is opened in a browser session.
   useEffect(() => {
+    if (admin) return;
     try {
       const key = `ab-welcome-${card.reference}`;
       if (!sessionStorage.getItem(key)) {
@@ -105,7 +111,7 @@ export default function InvitationCard({ card, viewUrl }: Props) {
     } catch {
       setWelcome(true);
     }
-  }, [card.reference]);
+  }, [card.reference, admin]);
 
   useEffect(() => {
     if (!welcome) return;
@@ -118,7 +124,7 @@ export default function InvitationCard({ card, viewUrl }: Props) {
   const fileBase = `Abigael-Brenton-Invitation-${card.reference}`;
 
   /** Renders each page to a PNG data URL at a fixed 1200×1680 resolution. */
-  async function renderPages(): Promise<string[]> {
+  async function renderPages(format: 'png' | 'jpeg' = 'png'): Promise<string[]> {
     const root = pagesRef.current;
     if (!root) throw new Error('no pages');
     const nodes = Array.from(root.querySelectorAll<HTMLElement>('.pk-page'));
@@ -129,11 +135,12 @@ export default function InvitationCard({ card, viewUrl }: Props) {
       const out: string[] = [];
       for (const node of nodes) {
         // No backgroundColor option: it would paint over each page's own background colour.
-        const opts = { pixelRatio: 1200 / node.offsetWidth, cacheBust: true };
+        const opts: { pixelRatio: number; cacheBust: boolean; skipFonts?: boolean } = { pixelRatio: 1200 / node.offsetWidth, cacheBust: true };
+        const draw = format === 'jpeg' ? (o: typeof opts) => toJpeg(node, { ...o, quality: 0.86 }) : (o: typeof opts) => toPng(node, o);
         try {
-          out.push(await toPng(node, opts));
+          out.push(await draw(opts));
         } catch {
-          out.push(await toPng(node, { ...opts, skipFonts: true })); // fall back if the web fonts cannot be embedded
+          out.push(await draw({ ...opts, skipFonts: true })); // fall back if the web fonts cannot be embedded
         }
       }
       return out;
@@ -149,18 +156,81 @@ export default function InvitationCard({ card, viewUrl }: Props) {
     a.click();
   }
 
+  /** Builds the five-page PDF in the browser (JPEG pages keep it small enough to email). */
+  async function buildPdf() {
+    const pages = await renderPages('jpeg');
+    const { jsPDF } = await import('jspdf');
+    const pdf = new jsPDF({ unit: 'pt', format: [297.75, 419.25], orientation: 'portrait', compress: true });
+    pages.forEach((p, i) => {
+      if (i > 0) pdf.addPage([297.75, 419.25], 'portrait');
+      pdf.addImage(p, 'JPEG', 0, 0, 297.75, 419.25, undefined, 'FAST');
+    });
+    return pdf;
+  }
+
+  async function pdfBase64(): Promise<string> {
+    const uri = (await buildPdf()).output('datauristring');
+    return uri.slice(uri.indexOf('base64,') + 7);
+  }
+
+  // Right after an RSVP: email the guest their invitation PDF (once).
+  useEffect(() => {
+    if (!emailPdfToken || autoSent.current) return;
+    autoSent.current = true;
+    (async () => {
+      try {
+        await new Promise((r) => setTimeout(r, 1800)); // let fonts and photos finish loading
+        const pdf = await pdfBase64();
+        const res = await fetch('/api/rsvp/email-pdf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: emailPdfToken, pdf }) });
+        const data = await res.json().catch(() => ({}));
+        if (data.status === 'sent') setNote('Your invitation PDF has also been emailed to you.');
+      } catch {
+        /* the guest still has the card on screen and can download it */
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emailPdfToken]);
+
+  async function adminEmail() {
+    if (!admin) return;
+    setBusy('pdf');
+    setNote('');
+    try {
+      const pdf = await pdfBase64();
+      const res = await fetch('/api/admin/rsvp/email-pdf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ responseId: admin.responseId, pdf }) });
+      const data = await res.json().catch(() => ({}));
+      setNote(res.ok ? `Emailed to ${admin.email}.` : data.error || 'The email could not be sent.');
+    } catch {
+      setNote('Could not build or send the PDF. Please try again.');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function adminWhatsApp() {
+    if (!admin) return;
+    setNote('');
+    const win = window.open('about:blank', '_blank');
+    try {
+      const res = await fetch('/api/admin/rsvp/link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ responseId: admin.responseId }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'failed');
+      const text = `Dear ${data.name.split(' ')[0]}, you are warmly invited to the wedding of Abigael & Brenton on Friday, 15 January 2027 at Sultan Palace, Kikambala. Here is your personal invitation (it also holds your entry QR code): ${data.viewUrl}`;
+      const url = `https://wa.me/${String(data.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+      if (win) win.location.href = url;
+      else window.location.href = url;
+      setNote('WhatsApp opened with the message. Any link sent earlier no longer works.');
+    } catch (e) {
+      win?.close();
+      setNote(e instanceof Error && e.message !== 'failed' ? e.message : 'Could not create the link.');
+    }
+  }
+
   async function downloadPdf() {
     setBusy('pdf');
     setNote('');
     try {
-      const pages = await renderPages();
-      const { jsPDF } = await import('jspdf');
-      const pdf = new jsPDF({ unit: 'pt', format: [297.75, 419.25], orientation: 'portrait', compress: true });
-      pages.forEach((p, i) => {
-        if (i > 0) pdf.addPage([297.75, 419.25], 'portrait');
-        pdf.addImage(p, 'PNG', 0, 0, 297.75, 419.25, undefined, 'FAST');
-      });
-      pdf.save(`${fileBase}.pdf`);
+      (await buildPdf()).save(`${fileBase}.pdf`);
     } catch {
       setNote('Sorry, the PDF could not be created. Please try “Download pictures” instead.');
     } finally {
@@ -383,6 +453,8 @@ export default function InvitationCard({ card, viewUrl }: Props) {
           {busy === 'share' ? 'Preparing…' : 'Save to my phone'}
         </button>
         {viewUrl && <button type="button" className="btn" onClick={copyLink}>Copy my private link</button>}
+        {admin && <button type="button" className="btn solid" onClick={adminEmail} disabled={busy !== ''}>{busy === 'pdf' ? 'Working…' : `Email PDF to ${admin.email}`}</button>}
+        {admin && <button type="button" className="btn solid" onClick={adminWhatsApp}>Send on WhatsApp</button>}
       </div>
       {note && <p className="notice no-print" role="status">{note}</p>}
     </div>
