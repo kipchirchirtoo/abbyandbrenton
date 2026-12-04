@@ -8,11 +8,23 @@ import QRCode from 'qrcode';
  */
 export const isWellFormedQr = (code: unknown): code is string => typeof code === 'string' && /^[A-Za-z0-9_-]{22}$/.test(code);
 
+const isLocal = (u: string) => /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/i.test(u);
+
+/**
+ * The public address that QR codes and links point to. In production it is never localhost: a localhost value
+ * in NEXT_PUBLIC_SITE_URL is ignored and the live address (the request's own, or Vercel's) is used instead.
+ */
 export function siteOrigin(req?: Request): string {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '');
-  if (configured) return configured;
-  if (req) return new URL(req.url).origin;
-  return '';
+  const production = process.env.NODE_ENV === 'production';
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, '');
+  if (configured && !(production && isLocal(configured))) return configured;
+  if (req) {
+    const origin = new URL(req.url).origin;
+    if (!(production && isLocal(origin))) return origin;
+  }
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+  if (production && vercel) return `https://${vercel}`;
+  return configured || '';
 }
 
 export const qrTargetUrl = (origin: string, qrToken: string) => `${origin}/v/${qrToken}`;

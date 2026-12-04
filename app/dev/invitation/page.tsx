@@ -19,7 +19,7 @@ export default async function PreviewInvitation() {
       { fullName: 'James Mwangi', category: 'adult' },
       { fullName: 'Zawadi Mwangi', category: 'child' },
     ],
-    qrDataUrl: await qrDataUrl(qrTargetUrl('http://localhost:3000', 'SAMPLEsampleSAMPLE1234')),
+    qrDataUrl: await qrDataUrl(qrTargetUrl('https://abigaelandbrenton.vercel.app', 'SAMPLEsampleSAMPLE1234')),
     accommodation: { roomName: '2 Bedroom Apartment', units: 1, status: 'pending' },
   };
   return (
