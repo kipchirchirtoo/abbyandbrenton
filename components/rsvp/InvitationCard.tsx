@@ -128,7 +128,8 @@ export default function InvitationCard({ card, viewUrl }: Props) {
       await new Promise((r) => setTimeout(r, 120));
       const out: string[] = [];
       for (const node of nodes) {
-        const opts = { pixelRatio: 1200 / node.offsetWidth, cacheBust: true, backgroundColor: '#E7D2B5' };
+        // No backgroundColor option: it would paint over each page's own background colour.
+        const opts = { pixelRatio: 1200 / node.offsetWidth, cacheBust: true };
         try {
           out.push(await toPng(node, opts));
         } catch {
