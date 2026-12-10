@@ -4,7 +4,8 @@ import { MAX_PARTY } from '@/lib/rsvp/config';
 /* Pure validation shared by the server (authoritative) and the browser (instant feedback). */
 
 export type GuestCategory = 'adult' | 'child';
-export type GuestInput = { fullName: string; category: GuestCategory; dietary: string };
+/** Adults RSVP for themselves, so every adult companion carries their own email and WhatsApp (children have none). */
+export type GuestInput = { fullName: string; category: GuestCategory; dietary: string; email: string; whatsapp: string };
 export type StayInput = {
   roomType: string;
   units: number;
@@ -114,7 +115,17 @@ export function parseSubmission(body: unknown, maxParty = MAX_PARTY): ParseResul
     const name = clean(g?.fullName, 100);
     if (!isFullName(name)) return fail(`Please enter the full name of guest ${i + 1} (first and last name).`, `guest-${i}`);
     const category: GuestCategory = g?.category === 'child' ? 'child' : 'adult';
-    guests.push({ fullName: name, category, dietary: clean(g?.dietary, 300) });
+    let gEmail = '';
+    let gWhatsapp = '';
+    if (category === 'adult') {
+      gEmail = clean(g?.email, 254).toLowerCase();
+      if (!isEmail(gEmail)) return fail(`Please enter an email address for ${name}. Adults reply for themselves, so we send each adult their own invitation.`, `guest-email-${i}`);
+      if (gEmail === email || guests.some((x) => x.email === gEmail)) return fail(`${name} needs their own email address (it is already used by someone else in this RSVP).`, `guest-email-${i}`);
+      const w = normalizePhone(clean(g?.whatsapp, 30), '+254');
+      if (!w) return fail(`Please enter a valid WhatsApp number for ${name}, including the country code.`, `guest-whatsapp-${i}`);
+      gWhatsapp = w;
+    }
+    guests.push({ fullName: name, category, dietary: clean(g?.dietary, 300), email: gEmail, whatsapp: gWhatsapp });
   }
   const adults = 1 + guests.filter((g) => g.category === 'adult').length;
   const children = guests.filter((g) => g.category === 'child').length;

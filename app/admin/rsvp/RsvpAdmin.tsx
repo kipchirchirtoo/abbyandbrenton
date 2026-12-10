@@ -4,7 +4,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ResponseRecord } from '@/lib/rsvp/store';
 import type { RsvpMode } from '@/lib/rsvp/config';
-import { GenerateInvitation, InvitationPanel } from './AdminInvite';
+import { GenerateInvitation, InvitationPanel, InviteCompanion } from './AdminInvite';
 
 type Props = { records: ResponseRecord[]; mode: RsvpMode; open: boolean; closesAt: number };
 
@@ -145,6 +145,14 @@ export default function RsvpAdmin({ records, mode, open, closesAt }: Props) {
                                   <li key={g.id}>
                                     {g.fullName} <small>· {g.category}{g.isPrimary ? ' · primary' : ''}{g.dietary ? ` · ${g.dietary}` : ''}</small>
                                     {g.checkedInAt && <span className="pill accepted"> in {fmtDateTime(g.checkedInAt)}</span>}
+                                    {!g.isPrimary && g.category === 'adult' && (
+                                      g.email && g.whatsapp ? (
+                                        <div className="guest-contact">
+                                          <small><a href={`mailto:${g.email}`}>{g.email}</a> · <a href={`https://wa.me/${g.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">{g.whatsapp}</a></small>
+                                          <InviteCompanion guestRowId={g.id} fullName={g.fullName} email={g.email} whatsapp={g.whatsapp} invitedResponseId={g.invitedResponseId} />
+                                        </div>
+                                      ) : <div className="guest-contact"><small className="hint">No contact details given (earlier RSVP).</small></div>
+                                    )}
                                   </li>
                                 ))}
                               </ul>

@@ -347,3 +347,9 @@
 .gen-person input[type=text],.gen-person>input:first-child{flex:1}
 .gen-child{display:flex;align-items:center;gap:4px;white-space:nowrap;margin:0}
 .invite-slot{margin-top:18px;padding-top:14px;border-top:1px solid rgba(110,79,63,.2)}
+
+.gen-person{flex-wrap:wrap}
+.gen-person>input[type=email],.gen-person>input[aria-label$="WhatsApp"]{flex:1 1 220px}
+.party-contact{margin-top:8px}
+.guest-contact{margin:4px 0 10px 0}
+.invite-companion{margin-top:6px}

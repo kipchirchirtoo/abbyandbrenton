@@ -70,7 +70,7 @@ export default async function BookingStatus({ params }: { params: Promise<{ refe
           </dl>
           <div className="btn-row">
             {(b.status === 'failed' || b.status === 'cancelled') && <Link className="btn solid" href="/stay">Try again</Link>}
-            <Link className="btn" href="/">Back to the wedding site</Link>
+            <Link className="btn" href="/home">Back to the wedding site</Link>
           </div>
         </div>
       </section>

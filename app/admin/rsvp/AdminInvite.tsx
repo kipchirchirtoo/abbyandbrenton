@@ -30,7 +30,7 @@ export function InvitationPanel({ responseId }: { responseId: string }) {
   return <InvitationCard card={data.card} admin={{ responseId, email: data.email, whatsapp: data.whatsapp, name: data.fullName }} />;
 }
 
-type Person = { fullName: string; child: boolean };
+type Person = { fullName: string; child: boolean; email: string; whatsapp: string };
 
 /** Admin: create an invitation for someone who has not used the RSVP form, then send it. */
 export function GenerateInvitation() {
@@ -52,7 +52,7 @@ export function GenerateInvitation() {
       const res = await fetch('/api/admin/rsvp/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fullName, email, whatsapp, guests: people.map((p) => ({ fullName: p.fullName, category: p.child ? 'child' : 'adult' })) }),
+        body: JSON.stringify({ fullName, email, whatsapp, guests: people.map((p) => ({ fullName: p.fullName, category: p.child ? 'child' : 'adult', email: p.child ? '' : p.email, whatsapp: p.child ? '' : p.whatsapp })) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Could not create the invitation.');
@@ -96,9 +96,15 @@ export function GenerateInvitation() {
               <input value={p.fullName} maxLength={100} placeholder={`Guest ${i + 2} full name`} aria-label={`Guest ${i + 2} full name`} onChange={(e) => setPeople((a) => a.map((x, j) => (j === i ? { ...x, fullName: e.target.value } : x)))} />
               <label className="gen-child"><input type="checkbox" checked={p.child} onChange={(e) => setPeople((a) => a.map((x, j) => (j === i ? { ...x, child: e.target.checked } : x)))} /> child</label>
               <button type="button" className="linklike" onClick={() => setPeople((a) => a.filter((_, j) => j !== i))}>Remove</button>
+              {!p.child && (
+                <>
+                  <input type="email" value={p.email} placeholder="Their email (adults reply for themselves)" aria-label={`Guest ${i + 2} email`} onChange={(e) => setPeople((a) => a.map((x, j) => (j === i ? { ...x, email: e.target.value } : x)))} />
+                  <input value={p.whatsapp} placeholder="Their WhatsApp, e.g. 0712 345 678" aria-label={`Guest ${i + 2} WhatsApp`} onChange={(e) => setPeople((a) => a.map((x, j) => (j === i ? { ...x, whatsapp: e.target.value } : x)))} />
+                </>
+              )}
             </div>
           ))}
-          {people.length < 11 && <button type="button" className="btn" onClick={() => setPeople((a) => [...a, { fullName: '', child: false }])}>+ Add a guest</button>}
+          {people.length < 11 && <button type="button" className="btn" onClick={() => setPeople((a) => [...a, { fullName: '', child: false, email: '', whatsapp: '' }])}>+ Add a guest</button>}
           {error && <p className="form-error" role="alert">{error}</p>}
           <p><button className="btn solid" type="submit" disabled={busy}>{busy ? 'Creating…' : 'Generate invitation'}</button></p>
         </form>
@@ -111,6 +117,48 @@ export function GenerateInvitation() {
           <p><button type="button" className="btn" onClick={reset}>Create another</button></p>
         </div>
       )}
+    </div>
+  );
+}
+
+/** An adult companion listed on someone else's RSVP: create their OWN invitation (own QR, own room booking), then send it. */
+export function InviteCompanion({ guestRowId, fullName, email, whatsapp, invitedResponseId }: { guestRowId: string; fullName: string; email: string; whatsapp: string; invitedResponseId: string | null }) {
+  const router = useRouter();
+  const [id, setId] = useState<string | null>(invitedResponseId);
+  const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
+  const [error, setError] = useState('');
+
+  async function create() {
+    setBusy(true);
+    setError('');
+    try {
+      const res = await fetch('/api/admin/rsvp/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fullName, email, whatsapp, guests: [], fromGuestRowId: guestRowId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not create the invitation.');
+      setId(data.id);
+      setShow(true);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not create the invitation.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="invite-companion">
+      {id ? (
+        <button type="button" className="linklike" onClick={() => setShow((v) => !v)}>{show ? 'Hide their invitation' : 'Their invitation: PDF, email, WhatsApp'}</button>
+      ) : (
+        <button type="button" className="btn" onClick={create} disabled={busy}>{busy ? 'Creating…' : 'Create & send their invitation'}</button>
+      )}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {id && show && <div className="invite-slot"><InvitationPanel responseId={id} /></div>}
     </div>
   );
 }

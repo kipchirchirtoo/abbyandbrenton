@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { requireAdminApi } from '@/lib/admin-auth';
 import { parseSubmission } from '@/lib/rsvp/validation';
-import { createRsvp, RsvpError } from '@/lib/rsvp/store';
+import { createRsvp, linkGuestInvite, RsvpError } from '@/lib/rsvp/store';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +20,8 @@ export async function POST(req: Request) {
 
   try {
     const created = await createRsvp(parsed.value, { guestId: null });
+    // Generated from a companion listed on someone else's RSVP: remember that they now have their own invitation.
+    if (typeof b.fromGuestRowId === 'string') await linkGuestInvite(b.fromGuestRowId, created.id).catch(() => {});
     return Response.json({ ok: true, id: created.id, reference: created.reference });
   } catch (e) {
     if (e instanceof RsvpError) {

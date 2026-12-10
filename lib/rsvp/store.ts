@@ -19,6 +19,10 @@ export type GuestRecord = {
   category: 'adult' | 'child';
   dietary: string | null;
   isPrimary: boolean;
+  email: string | null;
+  whatsapp: string | null;
+  /** The guest's own RSVP, once the admin has generated their invitation. */
+  invitedResponseId: string | null;
   checkedInAt: string | null;
   checkedInBy: string | null;
 };
@@ -61,7 +65,7 @@ export type ResponseRecord = {
 /** token_hash columns are never selected, so they cannot leak. */
 const COLUMNS =
   'id,reference,qr_token,guest_id,full_name,email,whatsapp,attending,adults,children,dietary,accessibility,special_requests,message,email_sent_at,submitted_at,' +
-  'wedding_response_guests(id,position,full_name,category,dietary,is_primary,checked_in_at,checked_in_by),' +
+  'wedding_response_guests!response_id(id,position,full_name,category,dietary,is_primary,email,whatsapp,invited_response_id,checked_in_at,checked_in_by),' +
   'wedding_stay_requests(id,room_type,room_name,units,check_in,check_out,occupants_count,occupant_names,special_requests,unit_price,estimated_amount,status,status_updated_at)';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -91,6 +95,9 @@ function toRecord(r: any): ResponseRecord {
       category: g.category,
       dietary: g.dietary,
       isPrimary: g.is_primary,
+      email: g.email ?? null,
+      whatsapp: g.whatsapp ?? null,
+      invitedResponseId: g.invited_response_id ?? null,
       checkedInAt: g.checked_in_at,
       checkedInBy: g.checked_in_by,
     })),
@@ -170,7 +177,7 @@ export async function createRsvp(sub: RsvpSubmission, opts: { guestId?: string |
         accessibility: sub.accessibility,
         special_requests: sub.specialRequests,
         message: sub.message,
-        guests: sub.guests.map((g) => ({ full_name: g.fullName, category: g.category, dietary: g.dietary })),
+        guests: sub.guests.map((g) => ({ full_name: g.fullName, category: g.category, dietary: g.dietary, email: g.email, whatsapp: g.whatsapp })),
         stay: stayPayload,
       },
     });
@@ -308,4 +315,10 @@ export async function setStayStatus(responseId: string, status: 'pending' | 'con
     .eq('response_id', responseId)
     .select('id');
   if (error || !data?.length) throw new Error('stay_update_failed');
+}
+
+/** Remembers that this companion now has their own invitation (their own RSVP record). */
+export async function linkGuestInvite(guestRowId: string, responseId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(guestRowId)) return;
+  await getAdminClient().from('wedding_response_guests').update({ invited_response_id: responseId }).eq('id', guestRowId);
 }

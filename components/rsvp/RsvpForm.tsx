@@ -8,7 +8,11 @@ import type { SubmitResult } from '@/lib/rsvp/types';
 import type { GuestInfo } from '@/lib/types';
 import InvitationCard from './InvitationCard';
 
-type PartyGuest = { key: string; fullName: string; category: 'adult' | 'child'; dietary: string };
+type PartyGuest = { key: string; fullName: string; category: 'adult' | 'child'; dietary: string; email: string; code: string; phone: string };
+const joinPhone = (code: string, phone: string) => {
+  const digits = phone.replace(/[^\d+]/g, '');
+  return code ? code + digits.replace(/^\+/, '').replace(/^0+/, '') : digits;
+};
 type Props = { guest: GuestInfo | null };
 
 const addDays = (iso: string, n: number) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);
@@ -68,7 +72,7 @@ export default function RsvpForm({ guest }: Props) {
 
   function addGuest() {
     if (total >= maxParty) return;
-    setParty((p) => [...p, { key: nextKey(), fullName: '', category: 'adult', dietary: '' }]);
+    setParty((p) => [...p, { key: nextKey(), fullName: '', category: 'adult', dietary: '', email: '', code: '+254', phone: '' }]);
   }
   const removeGuest = (key: string) => setParty((p) => p.filter((g) => g.key !== key));
   const updateGuest = (key: string, patch: Partial<PartyGuest>) => setParty((p) => p.map((g) => (g.key === key ? { ...g, ...patch } : g)));
@@ -95,7 +99,7 @@ export default function RsvpForm({ guest }: Props) {
       email,
       whatsapp,
       attending: attending === 'yes' ? true : attending === 'no' ? false : undefined,
-      guests: party.map((g) => ({ fullName: g.fullName, category: g.category, dietary: g.dietary })),
+      guests: party.map((g) => ({ fullName: g.fullName, category: g.category, dietary: g.dietary, email: g.category === 'adult' ? g.email : '', whatsapp: g.category === 'adult' ? joinPhone(g.code, g.phone) : '' })),
       dietary,
       accessibility,
       specialRequests,
@@ -231,7 +235,7 @@ export default function RsvpForm({ guest }: Props) {
           {/* ---------- 3. the party ---------- */}
           <fieldset className="rf-section">
             <legend>Your party</legend>
-            <p className="rf-hint">You count as the first guest. Add the full name of everyone coming with you.</p>
+            <p className="rf-hint">You count as the first guest. Add everyone coming with you. Adults reply for themselves, so please give each adult’s own email and WhatsApp number: we will send them their own invitation (with their own QR code), and they can book their own room. Children only need a name.</p>
             <ul className="party">
               <li className="party-row primary">
                 <span className="party-num">1</span>
@@ -252,6 +256,17 @@ export default function RsvpForm({ guest }: Props) {
                       </select>
                       <input placeholder="Dietary needs (optional)" aria-label="Dietary requirements" value={g.dietary} maxLength={300} onChange={(e) => updateGuest(g.key, { dietary: e.target.value })} />
                     </div>
+                    {g.category === 'adult' && (
+                      <div className="rf-two tight party-contact">
+                        <input id={`f-guest-email-${i}`} className={invalid(`guest-email-${i}`)} type="email" inputMode="email" placeholder="Their email address" aria-label={`Guest ${i + 2} email`} value={g.email} maxLength={254} onChange={(e) => updateGuest(g.key, { email: e.target.value })} />
+                        <div className="rf-phone">
+                          <select aria-label="Country code" value={g.code} onChange={(e) => updateGuest(g.key, { code: e.target.value })}>
+                            {COUNTRY_CODES.map((c) => <option key={c.label} value={c.code}>{c.label}</option>)}
+                          </select>
+                          <input id={`f-guest-whatsapp-${i}`} className={invalid(`guest-whatsapp-${i}`)} type="tel" inputMode="tel" placeholder="Their WhatsApp" aria-label={`Guest ${i + 2} WhatsApp number`} value={g.phone} maxLength={20} onChange={(e) => updateGuest(g.key, { phone: e.target.value })} />
+                        </div>
+                      </div>
+                    )}
                   </div>
                   <button type="button" className="party-remove" onClick={() => removeGuest(g.key)} aria-label={`Remove guest ${i + 2}`}>×</button>
                 </li>

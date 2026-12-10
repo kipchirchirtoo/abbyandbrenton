@@ -1,6 +1,7 @@
 // Builds lib/gallery.json from the photo folders, so EVERY picture in them appears in the Gallery automatically.
 //   public/photos/proposal/  -> "Proposal"
-//   public/photos/gallery/   -> Groom / Bride / Family / Bridal Team / Event Location (by file-name prefix)
+//   public/photos/gallery/   -> Groom / Bride / Family / Bridal Team (by file-name prefix)
+//   public/photos/villa/     -> Event Location (Sultan Palace) and nothing else
 // Runs automatically before `npm run dev` and `npm run build`. Run `npm run gallery` after adding photos while the
 // dev server is already running. (Reading image sizes here, at build time, also works on Vercel, where
 // the public/ folder is not available to server code at runtime.)
@@ -60,6 +61,7 @@ function scan(dir, urlBase, skip = () => false) {
 const proposal = scan('proposal', '/photos/proposal', (f) => /^hero-\d+\./i.test(f));
 const gallery = scan('gallery', '/photos/gallery');
 const by = (prefix) => gallery.filter(([u]) => path.basename(u).toLowerCase().startsWith(prefix + '-'));
+const venue = scan('villa', '/photos/villa');
 const known = new Set(['groom', 'bride', 'family', 'bridal', 'venue']);
 const other = gallery.filter(([u]) => !known.has(path.basename(u).toLowerCase().split('-')[0]));
 
@@ -69,7 +71,7 @@ const out = {
   bride: by('bride'),
   family: by('family'),
   bridal: by('bridal'),
-  venue: by('venue'),
+  venue, // ONLY the photos in public/photos/villa
   // Anything dropped into public/photos/gallery without a known prefix still shows up, under "More".
   more: other,
 };

@@ -255,7 +255,7 @@ export default function SiteShell({ children, guestName }: { children: React.Rea
     return () => window.removeEventListener('keydown', onKey);
   }, [menu]);
 
-  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+  const isActive = (href: string) => (href === '/home' ? pathname === '/' || pathname === '/home' : pathname.startsWith(href));
 
   return (
     <>
@@ -384,7 +384,7 @@ export default function SiteShell({ children, guestName }: { children: React.Rea
 
       {/* HEADER */}
       <header className={`site-header${scrolled ? ' solid' : ''}`}>
-        <Link href="/" className="brand script" aria-label="Home">A&amp;B</Link>
+        <Link href="/home" className="brand script" aria-label="Home">A&amp;B</Link>
         <div className="head-actions">
           <Link href="/rsvp" className="head-rsvp">RSVP</Link>
           <button className="menu-btn" aria-expanded={menu} aria-controls="site-menu" onClick={() => setMenu((m) => !m)}>

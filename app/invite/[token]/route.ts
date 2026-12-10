@@ -25,7 +25,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
   }
   if (result.status !== 'valid') return to(`/access?reason=${result.status}`);
 
-  const res = to('/');
+  const res = to('/home');
   const expires = result.guest.token_expires_at ? new Date(result.guest.token_expires_at).getTime() : Infinity;
   const maxAge = Math.max(60, Math.min(60 * 24 * 3600, Math.floor((expires - Date.now()) / 1000)));
   res.cookies.set(GUEST_COOKIE, token, {

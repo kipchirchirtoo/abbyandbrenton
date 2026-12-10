@@ -18,7 +18,7 @@ export const venue = {
 
 /** Main menu. Order = order in the menu. */
 export const nav = [
-  { href: '/', label: 'The Day' },
+  { href: '/home', label: 'The Day' },
   { href: '/our-story', label: 'Our Story' },
   { href: '/gallery', label: 'Gallery' },
   { href: '/bridal-team', label: 'The Party' },

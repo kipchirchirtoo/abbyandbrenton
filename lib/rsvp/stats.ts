@@ -30,12 +30,17 @@ export type RsvpStats = {
 /** All the dashboard numbers, derived from the RSVP records (and the count of personal invitations still unanswered). */
 export function computeStats(records: ResponseRecord[], pendingInvites: number): RsvpStats {
   const attending = records.filter((r) => r.attending);
-  const guests = attending.flatMap((r) => r.guests);
+  // An adult who has their own invitation is counted on THEIR record, so skip the listing on the host's RSVP.
+  const dup = (g: { invitedResponseId: string | null }) => !!g.invitedResponseId;
+  const guests = attending.flatMap((r) => r.guests.filter((g) => !dup(g)));
+  const dupAdults = (r: ResponseRecord) => r.guests.filter((g) => dup(g) && g.category === 'adult').length;
   const checkedIn = guests.filter((g) => g.checkedInAt).length;
   const stayRows = records.map((r) => r.stay).filter((s): s is NonNullable<ResponseRecord['stay']> => !!s);
+  // Declined / cancelled requests no longer hold any units, so they are not counted as requested.
+  const activeStays = stayRows.filter((s) => s.status === 'pending' || s.status === 'confirmed');
 
   const byType: RsvpStats['stay']['byType'] = {};
-  for (const s of stayRows) {
+  for (const s of activeStays) {
     const t = (byType[s.roomType] ??= { requests: 0, units: 0 });
     t.requests += 1;
     t.units += s.units;
@@ -45,8 +50,8 @@ export function computeStats(records: ResponseRecord[], pendingInvites: number):
   return {
     responses: records.length,
     confirmedInvitations: attending.length,
-    totalGuests: attending.reduce((n, r) => n + r.adults + r.children, 0),
-    adults: attending.reduce((n, r) => n + r.adults, 0),
+    totalGuests: attending.reduce((n, r) => n + r.adults + r.children - dupAdults(r), 0),
+    adults: attending.reduce((n, r) => n + r.adults - dupAdults(r), 0),
     children: attending.reduce((n, r) => n + r.children, 0),
     declined: records.length - attending.length,
     pending: pendingInvites,

@@ -189,7 +189,7 @@ export default function GiftForm({
           </p>
         </div>
         <div className="btn-row" style={{ marginTop: '26px', display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
-          <Link className="btn solid" href="/">Back to Wedding Site</Link>
+          <Link className="btn solid" href="/home">Back to Wedding Site</Link>
           <button
             className="btn"
             type="button"

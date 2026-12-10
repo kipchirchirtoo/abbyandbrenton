@@ -15,7 +15,7 @@ export default function RsvpClosed() {
       <h2>RSVPs are now closed.</h2>
       <p className="lead">Thank you for your interest in celebrating the special day of Abigail &amp; Brenton.</p>
       <p className="lead">The RSVP deadline has passed. We look forward to celebrating with our confirmed guests!</p>
-      <Link className="btn" href="/">Back to the invitation</Link>
+      <Link className="btn" href="/home">Back to the invitation</Link>
     </div>
   );
 }

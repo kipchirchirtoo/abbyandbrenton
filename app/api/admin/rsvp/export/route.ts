@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   if (denied) return denied;
   const rows = await getAllResponses();
   const header = [
-    'Reference', 'Primary guest', 'Email', 'WhatsApp', 'RSVP', 'Person', 'Category', 'Primary?', 'Dietary',
+    'Reference', 'Primary guest', 'Email', 'WhatsApp', 'RSVP', 'Person', 'Category', 'Primary?', 'Person email', 'Person WhatsApp', 'Dietary',
     'Checked in', 'Accommodation', 'Units', 'Check-in date', 'Check-out date', 'Occupants', 'Estimated KES', 'Accommodation status',
     'Accessibility', 'Special requests', 'Message', 'Submitted',
   ];
@@ -21,7 +21,7 @@ export async function GET(req: Request) {
       lines.push(
         [
           r.reference, r.fullName, r.email, r.whatsapp, r.attending ? 'Attending' : 'Declined',
-          g ? g.fullName : '', g ? g.category : '', g ? (g.isPrimary ? 'yes' : '') : '', g?.dietary ?? '',
+          g ? g.fullName : '', g ? g.category : '', g ? (g.isPrimary ? 'yes' : '') : '', g?.email ?? '', g?.whatsapp ?? '', g?.dietary ?? '',
           g?.checkedInAt ?? '',
           r.stay?.roomName ?? '', r.stay?.units ?? '', r.stay?.checkIn ?? '', r.stay?.checkOut ?? '', r.stay?.occupantNames.join('; ') ?? '',
           r.stay?.estimatedAmount ?? '', r.stay?.status ?? '',
