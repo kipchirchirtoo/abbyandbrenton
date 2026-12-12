@@ -18,7 +18,8 @@ export default function Template({ children }: { children: React.ReactNode }) {
             io.unobserve(x.target);
           }
         }),
-      { threshold: 0.12 },
+      // threshold 0 (not a % of the element): a very tall section, like the gallery, could never reach 12% visible.
+      { threshold: 0, rootMargin: '0px 0px -8% 0px' },
     );
     const watch = () => root.querySelectorAll('.reveal:not(.in)').forEach((el) => io.observe(el));
     watch();

@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import PageHero from '@/components/site/PageHero';
 import PrivateAccess from '@/components/PrivateAccess';
 import { getSiteAccess } from '@/lib/guest-session';
 import { dressCode } from '@/lib/content';
@@ -13,7 +12,11 @@ export default async function DressCode() {
 
   return (
     <>
-      <PageHero eyebrow="Dress code & theme" title={dressCode.headline} sub={dressCode.theme} image="/photos/gallery/bride-2.jpg" position="center 20%" />
+      <section className="dress-banner" aria-labelledby="dress-title">
+        <h1 id="dress-title" className="sr-only">Dress code: {dressCode.headline}</h1>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/photos/dress-code.jpg" width={1536} height={1024} alt="Dress code: elegant with a refined garden feel. Champagne, warm taupe, soft mocha, dusty rose, terracotta and antique gold." />
+      </section>
 
       <section className="reveal section">
         <p className="eyebrow">Our theme</p>
