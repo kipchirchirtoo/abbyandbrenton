@@ -407,7 +407,7 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
         {/* 5 · Photo with handwriting, and the guest's entry pass */}
         <section className="pk-page pk-mono" aria-label="Your entry pass">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="pk-full-photo bw" src="/photos/gallery/groom-6.jpg" alt="" crossOrigin="anonymous" />
+          <img className="pk-full-photo bw" src="/photos/invite-pass.jpg" alt="" crossOrigin="anonymous" />
           <div className="pk-mono-shade" aria-hidden="true" />
           <p className="pk-mono-date">15.01.2027</p>
           <p className="pk-mono-time">AT 2 <b>PM</b></p>
