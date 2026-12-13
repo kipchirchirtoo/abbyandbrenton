@@ -1,6 +1,6 @@
 /** Public (browser-safe) wedding settings. Edit here, or override with NEXT_PUBLIC_* env vars. */
 export const siteConfig = {
-  weddingDate: new Date('2027-01-15T14:00:00+03:00'),
+  weddingDate: new Date('2027-01-15T16:00:00+03:00'),
   rsvpDeadline: '30 December 2026',
   venueQuery: 'Sultan Palace Kikambala Mtwapa Kenya',
   // Google Form that collects RSVPs. Set NEXT_PUBLIC_RSVP_FORM_URL (the form's "Send" link). When set, the RSVP page

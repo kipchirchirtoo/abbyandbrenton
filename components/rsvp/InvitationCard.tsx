@@ -17,6 +17,8 @@ type Props = {
 };
 
 const PAGE_COUNT = 5;
+/** The address the PDF's "click this link" button opens. */
+const PUBLIC_SITE_LINK = 'https://abigaelandbrenton.vercel.app/';
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /** January 2027 as rows of weeks (Monday first). 1 Jan 2027 is a Friday. */
@@ -92,7 +94,7 @@ function Flora() {
  */
 export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: Props) {
   const pagesRef = useRef<HTMLDivElement>(null);
-  const [busy, setBusy] = useState<'' | 'images' | 'pdf' | 'share'>('');
+  const [busy, setBusy] = useState<'' | 'images' | 'pdf' | 'share' | 'wa'>('');
   const [note, setNote] = useState('');
   const [welcome, setWelcome] = useState(false);
   const autoSent = useRef(false);
@@ -165,6 +167,18 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
       if (i > 0) pdf.addPage([297.75, 419.25], 'portrait');
       pdf.addImage(p, 'JPEG', 0, 0, 297.75, 419.25, undefined, 'FAST');
     });
+    // Make the "click this link" button on the last page a real, working link in the PDF.
+    const allPages = Array.from(pagesRef.current?.querySelectorAll<HTMLElement>('.pk-page') ?? []);
+    pagesRef.current?.querySelectorAll<HTMLElement>('[data-pk-link]').forEach((btn) => {
+      const page = btn.closest<HTMLElement>('.pk-page');
+      const idx = page ? allPages.indexOf(page) : -1;
+      if (!page || idx < 0) return;
+      const b = btn.getBoundingClientRect();
+      const g = page.getBoundingClientRect();
+      const k = 297.75 / g.width;
+      pdf.setPage(idx + 1);
+      pdf.link((b.left - g.left) * k, (b.top - g.top) * k, b.width * k, b.height * k, { url: PUBLIC_SITE_LINK });
+    });
     return pdf;
   }
 
@@ -220,10 +234,8 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
         '',
         'You are warmly invited to celebrate the wedding of *Abigael & Brenton on Friday, 15th January 2027 at Sultan Palace, Kikambala, Mtwapa.*',
         '',
-        'Please find your personal invitation, the full details and your entry QR code through the link below;',
+        'Please find your personal invitation and the full details through the link below;',
         `👉 ${data.viewUrl}`,
-        '',
-        'Please show the QR code on your invitation at the entrance.',
         '',
         '🔒 *This invitation is private and personal to you. Please do not forward or share this link with anyone.*',
         '',
@@ -239,6 +251,22 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
     } catch (e) {
       win?.close();
       setNote(e instanceof Error && e.message !== 'failed' ? e.message : 'Could not create the link.');
+    }
+  }
+
+  async function adminWhatsAppApi() {
+    if (!admin) return;
+    setNote('');
+    setBusy('wa');
+    try {
+      const res = await fetch('/api/admin/rsvp/whatsapp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ responseId: admin.responseId }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'failed');
+      setNote(`Invitation sent on WhatsApp to ${data.to}. Any link sent earlier no longer works.`);
+    } catch (e) {
+      setNote(e instanceof Error && e.message !== 'failed' ? e.message : 'Could not send on WhatsApp.');
+    } finally {
+      setBusy('');
     }
   }
 
@@ -312,9 +340,10 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="pk-full-photo" src="/photos/hero1.jpg" alt="" crossOrigin="anonymous" />
           <div className="pk-cover-shade" aria-hidden="true" />
+          <p className="pk-cover-link" data-pk-link>Click this link to open your invitation online<br /><span>abigaelandbrenton.vercel.app</span></p>
           <p className="pk-kindly">kindly join us<br />for the wedding of</p>
           <p className="pk-flourish a">{couple.bride} &amp; {couple.groom}</p>
-          <p className="pk-cover-date"><b>15.01.2027</b><span>AT 2 PM</span></p>
+          <p className="pk-cover-date"><b>15.01.2027</b><span>FROM 11 AM</span></p>
           <p className="pk-cover-venue">{venue.name}, {venue.area}, {venue.country}</p>
         </section>
 
@@ -328,12 +357,9 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
               <path d="M6 2 L150 -44 L294 2 Z" fill="#f4e8d2" />
             </svg>
             <div className="pk-letter">
-              <p className="pk-tiny">Dear</p>
-              <p className="pk-guest">{card.fullName}</p>
-              {card.companions.length > 0 && <p className="pk-companions">with {card.companions.map((c) => c.fullName).join(', ')}</p>}
-              <p className="pk-body">
-                {party > 1 ? `you and your party of ${party} are` : 'you are'} cordially invited to celebrate the beautiful marriage of
-              </p>
+              <p className="pk-tiny">We, the family of</p>
+              <p className="pk-guest">Kenneth Tonui and Daniel Ronoh</p>
+              <p className="pk-body">invite you to celebrate the beautiful marriage of</p>
             </div>
             <svg className="pk-env-front" viewBox="0 -45 300 255" aria-hidden="true">
               <path d="M6 78 L150 152 L6 204 Z" fill="#ead8b9" />
@@ -365,7 +391,7 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
             <p className="pk-arch-names">{couple.bride}<i>&amp;</i>{couple.groom}</p>
             <div className="pk-arch-when">
               <p className="pk-arch-date"><span>JAN</span><b>15</b><span>2027</span></p>
-              <p className="pk-arch-place"><b>2:00 PM</b><br />{venue.name.toUpperCase()}<br />KIKAMBALA</p>
+              <p className="pk-arch-place"><b>11:00 AM</b><br />{venue.name.toUpperCase()}<br />KIKAMBALA</p>
             </div>
           </div>
           <div className="pk-arch-side">
@@ -405,34 +431,27 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
         </section>
 
         {/* 5 · Photo with handwriting, and the guest's entry pass */}
-        <section className="pk-page pk-mono" aria-label="Your entry pass">
+        <section className="pk-page pk-mono" aria-label="Welcome">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="pk-full-photo bw" src="/photos/invite-pass.jpg" alt="" crossOrigin="anonymous" />
           <div className="pk-mono-shade" aria-hidden="true" />
           <p className="pk-mono-date">15.01.2027</p>
-          <p className="pk-mono-time">AT 2 <b>PM</b></p>
+          <p className="pk-mono-time">FROM 11 <b>AM</b></p>
           <p className="pk-hand a">abigael</p>
           <p className="pk-hand plus">+</p>
           <p className="pk-hand b">brenton</p>
           <div className="pk-welcome">
             <p className="pk-welcome-script">Welcome to our wedding</p>
-            <p className="pk-welcome-text">{first}, we are so happy you will celebrate with us. Please show this pass at the entrance.</p>
+            <p className="pk-welcome-text">We are so happy you will celebrate with us. We cannot wait to share this day with you.</p>
           </div>
-          <div className="pk-pass">
-            {card.qrDataUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={card.qrDataUrl} alt={`Check-in QR code for invitation ${card.reference}`} width={168} height={168} />
-            )}
+          <div className="pk-pass pk-pass-general">
             <div className="pk-pass-text">
-              <p className="pk-pass-label">Admit</p>
-              <p className="pk-pass-count">{party} {party === 1 ? 'guest' : 'guests'}</p>
-              <p className="pk-pass-name">{card.fullName}</p>
-              <p className="pk-pass-ref">{card.reference}</p>
-              <p className="pk-pass-sub">{weddingDay.date} · {venue.name}</p>
-              <p className="pk-pass-sub">Show this code at the entrance</p>
-              {card.accommodation && (
-                <p className="pk-pass-sub">Stay: {card.accommodation.roomName} × {card.accommodation.units} ({card.accommodation.status})</p>
-              )}
+              <p className="pk-pass-label">Join us</p>
+              <p className="pk-pass-count">{weddingDay.weekday}, {weddingDay.date}</p>
+              <p className="pk-pass-ref">From 11 AM</p>
+              <p className="pk-pass-sub">{venue.name} · {venue.area}</p>
+              <p className="pk-pass-sub">Kindly RSVP by 30 December 2026</p>
+              <p className="pk-pass-link" data-pk-link>Click this link to open your invitation online<br /><span>abigaelandbrenton.vercel.app</span></p>
             </div>
           </div>
         </section>
@@ -446,7 +465,7 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
             <p>
               Abigael &amp; Brenton are delighted to welcome {party > 1 ? `you and your party of ${party}` : 'you'} to their wedding on {weddingDay.weekday}, {weddingDay.date} at {venue.name}, {venue.area}.
             </p>
-            <p className="pk-modal-hint">Your personal invitation has five pages. Swipe to turn them, and keep the last page, your entry pass, ready on the day.</p>
+            <p className="pk-modal-hint">Your personal invitation has five pages. Swipe to turn the pages.</p>
             <button type="button" className="btn solid" onClick={() => setWelcome(false)} autoFocus>Open my invitation</button>
           </div>
         </div>
@@ -470,7 +489,8 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
         </button>
         {viewUrl && <button type="button" className="btn" onClick={copyLink}>Copy my private link</button>}
         {admin && <button type="button" className="btn solid" onClick={adminEmail} disabled={busy !== ''}>{busy === 'pdf' ? 'Working…' : `Email PDF to ${admin.email}`}</button>}
-        {admin && <button type="button" className="btn solid" onClick={adminWhatsApp}>Send on WhatsApp</button>}
+        {admin && <button type="button" className="btn solid" onClick={adminWhatsAppApi} disabled={busy !== ''}>{busy === 'wa' ? 'Sending…' : 'Send via WhatsApp (automatic)'}</button>}
+        {admin && <button type="button" className="btn" onClick={adminWhatsApp}>Send on WhatsApp</button>}
       </div>
       {note && <p className="notice no-print" role="status">{note}</p>}
     </div>

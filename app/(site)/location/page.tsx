@@ -23,8 +23,8 @@ export default async function Location() {
       <section className="reveal section wide">
         {photos.length > 0 && <VenueGallery images={photos.slice(0, 9)} title={venue.name} />}
         <div className="cards">
-          <div className="card-d"><h3>Ceremony</h3><p>Friday · 2:00 PM<br />Guests welcome from 1:30 PM</p></div>
-          <div className="card-d"><h3>Reception</h3><p>Friday · 5:00 PM<br />{venue.name}</p></div>
+          <div className="card-d"><h3>Vows</h3><p>Friday · 4:00 PM, on the beach<br />Guests arrive by 11:00 AM</p></div>
+          <div className="card-d"><h3>Reception</h3><p>Friday · 7:00 PM<br />{venue.name}</p></div>
           <div className="card-d"><h3>Address</h3><p>{venue.name}<br />{venue.area}<br />{venue.country}</p></div>
         </div>
         <div className="map-card">

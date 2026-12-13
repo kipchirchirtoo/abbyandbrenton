@@ -25,7 +25,7 @@ export default async function PreviewInvitation() {
   return (
     <main className="standalone">
       <p className="eyebrow">Preview (sample data)</p>
-      <InvitationCard card={card} viewUrl="http://localhost:3000/invitation/sample" />
+      <InvitationCard card={card} viewUrl="https://abigaelandbrenton.vercel.app/invitation/sample" />
     </main>
   );
 }

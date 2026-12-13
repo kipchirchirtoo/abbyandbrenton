@@ -90,7 +90,7 @@ export default async function HomePage() {
         <div className="split-text">
           <p className="eyebrow">The venue</p>
           <h2>{venue.name}</h2>
-          <p className="lead">{venue.area}, {venue.country}. Ceremony at 2:00 PM, reception at 5:00 PM.</p>
+          <p className="lead">{venue.area}, {venue.country}. Guests arrive by 11:00 AM, vows on the beach from 4:00 PM, reception from 7:00 PM.</p>
           <Link className="btn" href="/location">Location &amp; directions</Link>
           <a className="btn" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${mapQ}`}>Open in Maps</a>
         </div>

@@ -38,13 +38,16 @@ export const weddingDay = {
   weekday: 'Friday',
   date: '15 January 2027',
   title: 'The Wedding Day',
-  summary: 'The ceremony, the reception and a night of celebration.',
+  summary: 'Lunch, vows on the beach, the reception and a night of celebration.',
   events: [
-    { time: '1:30 PM', title: 'Guest arrival', text: 'Welcome drinks in the garden.' },
-    { time: '2:00 PM', title: 'Ceremony', text: 'Exchange of vows.' },
-    { time: '3:30 PM', title: 'Photos & cocktails', text: 'Canapés and live acoustic music.' },
-    { time: '5:00 PM', title: 'Reception dinner', text: 'Speeches, toasts and the first dance.' },
-    { time: '9:00 PM', title: 'Dancing', text: 'Party until late.' },
+    { time: '11:00 AM', title: 'Guest arrival', text: 'Meet up at the meeting point for refreshments.' },
+    { time: '12:00 PM', title: 'Lunch', text: 'Lunch is served.' },
+    { time: '4:00–5:30 PM', title: 'Exchange of vows', text: 'Down at the beach.' },
+    { time: '6:00–7:00 PM', title: 'Photo session', text: 'Photographs with the guests.' },
+    { time: '7:00–8:00 PM', title: 'Reception', text: 'We head to the reception.' },
+    { time: '8:00 PM', title: 'Dinner', text: 'Dinner is served.' },
+    { time: '10:00 PM', title: 'Cake cutting', text: 'The cake is cut while dinner continues.' },
+    { time: '10:30 PM', title: 'First couple dance', text: 'The first dance as a married couple.' },
   ] as DayEvent[],
 };
 
@@ -91,7 +94,7 @@ export const dressCode = {
 /* ---------------- FAQs ---------------- */
 // TODO: review each answer and edit to match your plans.
 export const faqs: { q: string; a: string }[] = [
-  { q: 'When and where is the wedding?', a: 'Friday, 15 January 2027 at Sultan Palace, Kikambala, Mtwapa. Guests are welcome from 1:30 PM and the ceremony begins at 2:00 PM.' },
+  { q: 'When and where is the wedding?', a: 'Friday, 15 January 2027 at Sultan Palace, Kikambala, Mtwapa. Guests arrive by 11:00 AM at the meeting point for refreshments, lunch is served from 12:00 PM and the exchange of vows is on the beach from 4:00 PM.' },
   { q: 'What is the dress code?', a: 'Elegant, coastal garden chic. Please wear champagne, warm taupe, soft mocha, dusty rose, terracotta or antique gold. Please avoid white, olive green, black, beige and any colour not in our palette. See the Dress Code page for details.' },
   { q: 'How do I RSVP, and by when?', a: 'Use the RSVP page. Kindly reply by 30 December 2026 so we can plan seating and catering.' },
   { q: 'Can I bring a plus one or children?', a: 'Your personal invitation shows exactly how many guests it covers. If you need to change this, please contact us before the RSVP deadline.' },

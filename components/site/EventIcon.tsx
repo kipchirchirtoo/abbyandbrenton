@@ -3,8 +3,9 @@ function pick(title: string) {
   const t = title.toLowerCase();
   if (t.includes('arriv')) return 'glasses';
   if (t.includes('ceremony') || t.includes('vow')) return 'rings';
+  if (t.includes('cake')) return 'glasses';
   if (t.includes('photo') || t.includes('cocktail')) return 'camera';
-  if (t.includes('reception') || t.includes('dinner')) return 'dinner';
+  if (t.includes('reception') || t.includes('dinner') || t.includes('lunch')) return 'dinner';
   if (t.includes('danc') || t.includes('party')) return 'music';
   return 'rings';
 }
