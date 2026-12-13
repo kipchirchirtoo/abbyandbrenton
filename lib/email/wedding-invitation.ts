@@ -26,7 +26,7 @@ export function renderInvitationEmail(opts: { name: string; link: string; guestL
   <h1 style="font-weight:400;font-size:28px;margin:0 0 12px">You are invited, ${name}!</h1>
   <p style="font-size:16px;line-height:1.6;color:#7d7a70;margin:0 0 20px">We would be delighted to have you celebrate our special day with us.</p>
   <p style="font-size:18px;margin:0">Friday, 15 January 2027</p>
-  <p style="font-size:16px;color:#7d7a70;margin:4px 0 24px">Sultan Palace · Kikambala, Mtwapa</p>
+  <p style="font-size:16px;color:#7d7a70;margin:4px 0 24px">Sultan Palace · Kikambala, Coast</p>
   <p style="font-size:15px;line-height:1.6;margin:0 0 24px">${esc(plusLine)}<br>Open your private invitation to view the details and confirm your attendance.</p>
   <a href="${link}" style="display:inline-block;background:#5c1a27;color:#ffffff;text-decoration:none;padding:14px 34px;font-size:13px;letter-spacing:3px;text-transform:uppercase">Open my invitation</a>
   <p style="font-size:13px;color:#7d7a70;margin:28px 0 0">Kindly reply by 30 December 2026.</p>
@@ -38,7 +38,7 @@ export function renderInvitationEmail(opts: { name: string; link: string; guestL
     `You are invited, ${firstName}!`,
     '',
     'Abigael & Brenton would be delighted to have you celebrate their special day.',
-    'Friday, 15 January 2027 · Sultan Palace, Kikambala, Mtwapa',
+    'Friday, 15 January 2027 · Sultan Palace, Kikambala, Coast',
     plusLine,
     '',
     `Open your private invitation: ${opts.link}`,

@@ -232,7 +232,7 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
       const text = [
         'Greetings!',
         '',
-        'You are warmly invited to celebrate the wedding of *Abigael & Brenton on Friday, 15th January 2027 at Sultan Palace, Kikambala, Mtwapa.*',
+        'You are warmly invited to celebrate the wedding of *Abigael & Brenton on Friday, 15th January 2027 at Sultan Palace, Kikambala, Coast.*',
         '',
         'Please find your personal invitation and the full details through the link below;',
         `👉 ${data.viewUrl}`,

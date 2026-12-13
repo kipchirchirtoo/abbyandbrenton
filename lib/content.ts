@@ -11,9 +11,9 @@ export const couple = {
 
 export const venue = {
   name: 'Sultan Palace',
-  area: 'Kikambala, Mtwapa',
-  country: 'Kenya',
-  mapQuery: 'Sultan Palace Kikambala Mtwapa Kenya',
+  area: 'Kikambala',
+  country: 'Coast',
+  mapQuery: 'Sultan Palace Kikambala Kenya',
 };
 
 /** Main menu. Order = order in the menu. */
@@ -94,7 +94,7 @@ export const dressCode = {
 /* ---------------- FAQs ---------------- */
 // TODO: review each answer and edit to match your plans.
 export const faqs: { q: string; a: string }[] = [
-  { q: 'When and where is the wedding?', a: 'Friday, 15 January 2027 at Sultan Palace, Kikambala, Mtwapa. Guests arrive by 11:00 AM at the meeting point for refreshments, lunch is served from 12:00 PM and the exchange of vows is on the beach from 4:00 PM.' },
+  { q: 'When and where is the wedding?', a: 'Friday, 15 January 2027 at Sultan Palace, Kikambala, Coast. Guests arrive by 11:00 AM at the meeting point for refreshments, lunch is served from 12:00 PM and the exchange of vows is on the beach from 4:00 PM.' },
   { q: 'What is the dress code?', a: 'Elegant, coastal garden chic. Please wear champagne, warm taupe, soft mocha, dusty rose, terracotta or antique gold. Please avoid white, olive green, black, beige and any colour not in our palette. See the Dress Code page for details.' },
   { q: 'How do I RSVP, and by when?', a: 'Use the RSVP page. Kindly reply by 30 December 2026 so we can plan seating and catering.' },
   { q: 'Can I bring a plus one or children?', a: 'Your personal invitation shows exactly how many guests it covers. If you need to change this, please contact us before the RSVP deadline.' },
@@ -172,9 +172,9 @@ export const stay = {
     {
       id: 'villa',
       name: 'Sultan Palace',
-      area: 'Kikambala, Mtwapa',
+      area: 'Kikambala, Coast',
       description: 'Villas, town houses and apartments at Sultan Palace, Kikambala.',
-      mapQuery: 'Sultan Palace Kikambala Mtwapa Kenya',
+      mapQuery: 'Sultan Palace Kikambala Kenya',
       image: v(80),
       // The villa, its pool, gardens and the grounds.
       gallery: [80, 73, 76, 77, 74, 78, 65, 71, 40, 41, 48, 49, 50, 51, 53, 20, 22, 24].map(v),

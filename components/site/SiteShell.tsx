@@ -343,7 +343,7 @@ export default function SiteShell({ children, guestName }: { children: React.Rea
                   <span className="day">15</span>
                   <span className="year">2027</span>
                   <small className="at">From eleven<br />in the morning</small>
-                  <small className="at">Sultan Palace<br />Kikambala, Mtwapa</small>
+                  <small className="at">Sultan Palace<br />Kikambala, Coast</small>
                   <span className="pill">RSVP <b>›</b></span>
                 </div>
               </div>
@@ -409,7 +409,7 @@ export default function SiteShell({ children, guestName }: { children: React.Rea
               ))}
             </ul>
           </nav>
-          <p className="menu-foot">Sultan Palace · Kikambala, Mtwapa</p>
+          <p className="menu-foot">Sultan Palace · Kikambala, Coast</p>
         </div>
       </div>
 

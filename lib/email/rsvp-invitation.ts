@@ -32,7 +32,7 @@ export async function sendRsvpEmail(r: ResponseRecord, opts: { viewUrl: string; 
   const rows: [string, string][] = [
     ['Reference', r.reference],
     ['Date', 'Friday, 15 January 2027'],
-    ['Venue', 'Sultan Palace, Kikambala, Mtwapa'],
+    ['Venue', 'Sultan Palace, Kikambala, Coast'],
     ...(r.attending ? ([['Guests', `${total} (${r.adults} adult${r.adults === 1 ? '' : 's'}${r.children ? `, ${r.children} child${r.children === 1 ? '' : 'ren'}` : ''})`]] as [string, string][]) : []),
   ];
 

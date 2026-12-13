@@ -31,7 +31,7 @@ export function AddToCalendar() {
       'BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT',
       "SUMMARY:Abigael & Brenton's Wedding",
       'DTSTART:' + f(start), 'DTEND:' + f(end),
-      'LOCATION:Sultan Palace\\, Kikambala\\, Mtwapa\\, Kenya',
+      'LOCATION:Sultan Palace\\, Kikambala\\, Coast',
       'END:VEVENT', 'END:VCALENDAR',
     ].join('\r\n');
     const a = document.createElement('a');
