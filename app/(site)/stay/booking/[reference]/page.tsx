@@ -54,7 +54,7 @@ export default async function BookingStatus({ params }: { params: Promise<{ refe
 
   return (
     <>
-      <PageHero eyebrow="Room booking" title={view.script} sub={view.text} image="/photos/gallery/venue-1.jpg" position="center" />
+      <PageHero eyebrow="Room booking" title={view.script} sub={view.text} image="/photos/villa/v-76.jpg" position="center" />
       <section className="reveal section">
         <div className="receipt">
           <p className="eyebrow">Reference</p>

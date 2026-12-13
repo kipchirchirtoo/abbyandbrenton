@@ -342,7 +342,7 @@ export default function SiteShell({ children, guestName }: { children: React.Rea
                   <span className="month">January</span>
                   <span className="day">15</span>
                   <span className="year">2027</span>
-                  <small className="at">Two o’clock<br />in the afternoon</small>
+                  <small className="at">From eleven<br />in the morning</small>
                   <small className="at">Sultan Palace<br />Kikambala, Mtwapa</small>
                   <span className="pill">RSVP <b>›</b></span>
                 </div>

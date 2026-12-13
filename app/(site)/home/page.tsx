@@ -86,7 +86,7 @@ export default async function HomePage() {
       </section>
 
       <section className="reveal section wide split flip">
-        <div className="split-img" style={{ backgroundImage: "url('/photos/gallery/venue-3.jpg')" }} />
+        <div className="split-img" style={{ backgroundImage: "url('/photos/villa/v-80.jpg')", backgroundPosition: 'center 55%' }} />
         <div className="split-text">
           <p className="eyebrow">The venue</p>
           <h2>{venue.name}</h2>
