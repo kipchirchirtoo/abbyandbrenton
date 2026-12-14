@@ -357,8 +357,9 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
               <path d="M6 2 L150 -44 L294 2 Z" fill="#f4e8d2" />
             </svg>
             <div className="pk-letter">
-              <p className="pk-tiny">We, the family of</p>
-              <p className="pk-guest">Kenneth Tonui and Daniel Ronoh</p>
+              <p className="pk-tiny">The family of</p>
+              <p className="pk-guest pk-hosts">Mr and Mrs Daniel Ronoh and Mr and Mrs Kenneth Tonui</p>
+              <p className="pk-hosts-sub">(of the Famous Gates Hotels – FG)</p>
               <p className="pk-body">invite you to celebrate the beautiful marriage of</p>
             </div>
             <svg className="pk-env-front" viewBox="0 -45 300 255" aria-hidden="true">
@@ -426,7 +427,7 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
                 <li key={p.name}><i style={{ background: p.color }} /><span>{p.name}</span></li>
               ))}
             </ul>
-            <p className="pk-diary-copy small">Kindly avoid white, olive green, black and beige.</p>
+            <p className="pk-diary-copy small">Kindly avoid white, green, black and beige. No guest should wear green.</p>
           </div>
         </section>
 

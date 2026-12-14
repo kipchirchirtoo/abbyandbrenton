@@ -321,6 +321,8 @@
 .pk-letter{position:absolute;left:9cqw;width:66cqw;top:3cqw;height:46cqw;z-index:1;background:#faf6ee;border-radius:1.2cqw;text-align:center;color:#7a5a48;padding:7cqw 5cqw 0;box-shadow:0 2px 6px rgba(30,15,8,.25)}
 .pk-letter .pk-tiny{font-family:'Cormorant Garamond',serif;font-size:3.2cqw;letter-spacing:.24em;text-transform:uppercase}
 .pk-letter .pk-guest{font-family:'Great Vibes',cursive;font-size:8cqw;color:#8F6B56;line-height:1.1;margin:1cqw 0;overflow-wrap:anywhere}
+.pk-letter .pk-guest.pk-hosts{font-size:5.6cqw;line-height:1.15}
+.pk-letter .pk-hosts-sub{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:2.9cqw;color:#8a6a58}
 .pk-letter .pk-companions{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:3cqw;line-height:1.25;max-height:7cqw;overflow:hidden;color:#8a6a58}
 .pk-letter .pk-body{font-size:2.5cqw;letter-spacing:.1em;line-height:1.55;margin-top:1.6cqw;padding:0 4cqw;color:#9a7a66}
 .pk-env-names{position:absolute;left:0;right:0;top:55cqw;z-index:3;text-align:center;font-family:'Great Vibes',cursive;color:#8F6B56;font-size:10.5cqw;line-height:1;white-space:nowrap}

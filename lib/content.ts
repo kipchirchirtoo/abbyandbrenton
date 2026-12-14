@@ -84,7 +84,7 @@ export const dressCode = {
   /** Colours to avoid. `color` is only used to draw the swatch. */
   avoid: [
     { name: 'White', color: '#ffffff', note: 'Reserved for the bride' },
-    { name: 'Olive green', color: '#6b7a3a', note: 'Reserved for the bridal party' },
+    { name: 'Green', color: '#4f7a3a', note: 'No guest should wear green, in any shade' },
     { name: 'Black', color: '#141414', note: 'Keeps the look light and cohesive' },
     { name: 'Beige', color: '#d8c8a8', note: 'Too close to our champagne. Please choose champagne instead' },
     { name: 'Any other colour', color: 'rainbow', note: 'Please keep to the six colours of the palette' },
@@ -95,7 +95,7 @@ export const dressCode = {
 // TODO: review each answer and edit to match your plans.
 export const faqs: { q: string; a: string }[] = [
   { q: 'When and where is the wedding?', a: 'Friday, 15 January 2027 at Sultan Palace, Kikambala, Coast. Guests arrive by 11:00 AM at the meeting point for refreshments, lunch is served from 12:00 PM and the exchange of vows is on the beach from 4:00 PM.' },
-  { q: 'What is the dress code?', a: 'Elegant, coastal garden chic. Please wear champagne, warm taupe, soft mocha, dusty rose, terracotta or antique gold. Please avoid white, olive green, black, beige and any colour not in our palette. See the Dress Code page for details.' },
+  { q: 'What is the dress code?', a: 'Elegant, coastal garden chic. Please wear champagne, warm taupe, soft mocha, dusty rose, terracotta or antique gold. Please avoid white, green (no one should wear green), black, beige and any colour not in our palette. See the Dress Code page for details.' },
   { q: 'How do I RSVP, and by when?', a: 'Use the RSVP page. Kindly reply by 30 December 2026 so we can plan seating and catering.' },
   { q: 'Can I bring a plus one or children?', a: 'Your personal invitation shows exactly how many guests it covers. If you need to change this, please contact us before the RSVP deadline.' },
   { q: 'Where can I stay?', a: 'You can book and pay for a room on the Book a Room page. We recommend booking early as the coast is busy in January.' },
