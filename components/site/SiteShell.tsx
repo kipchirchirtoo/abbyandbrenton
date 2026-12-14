@@ -198,7 +198,7 @@ export default function SiteShell({ children, guestName }: { children: React.Rea
     } catch {}
     if (!window.matchMedia('(prefers-reduced-motion:reduce)').matches) {
       setSparks(
-        Array.from({ length: 22 }, () => ({
+        Array.from({ length: 10 }, () => ({
           left: Math.random() * 100,
           size: 2 + Math.random() * 4,
           dur: 7 + Math.random() * 9,
@@ -298,7 +298,7 @@ export default function SiteShell({ children, guestName }: { children: React.Rea
                   <radialGradient id="ev-vig" gradientUnits="userSpaceOnUse" cx="200" cy="385" r="1150"><stop offset=".3" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".55" /></radialGradient>
                 </defs>
                 <rect x="-1600" y="-1300" width="3600" height="3200" fill="#4f1422" />
-                <g filter="url(#ev-rough)">
+                <g>
                 <path d="M1500 40 L420 250 L396 705 L1500 1000Z" fill="url(#ev-pocketR)" stroke="#561525" strokeWidth="10" strokeLinejoin="round" />
                 <path d="M-1000 125 L204 222 L142 690 L-1000 1100Z" fill="url(#ev-pocket)" stroke="#5a1626" strokeWidth="10" strokeLinejoin="round" />
                 <path d="M-1000 1100 L142 690 L396 705 L1500 1000 L1500 1300 L-1000 1300Z" fill="url(#ev-bottom)" stroke="#3a0b16" strokeWidth="10" strokeLinejoin="round" />
@@ -429,7 +429,7 @@ export default function SiteShell({ children, guestName }: { children: React.Rea
         </div>
       </footer>
 
-      <audio ref={audioRef} src="/music.mp3" loop preload="auto" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
+      <audio ref={audioRef} src="/music.mp3" loop preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
       {intro !== 'show' && (
         <button id="music" className="on" aria-label={playing ? 'Pause music' : 'Play music'}
           onClick={() => { const a = audioRef.current; if (a) (a.paused ? a.play() : a.pause()); }}>
