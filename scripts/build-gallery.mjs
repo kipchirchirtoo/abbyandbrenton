@@ -65,11 +65,14 @@ const venue = scan('villa', '/photos/villa');
 const known = new Set(['groom', 'bride', 'family', 'bridal', 'venue']);
 const other = gallery.filter(([u]) => !known.has(path.basename(u).toLowerCase().split('-')[0]));
 
+// "Family & Friends" shows only these hand-picked photos (not every family-N.jpg in the folder).
+const FAMILY_FRIENDS = ['groom-2.jpg', 'groom-5.jpg', 'groom-6.jpg', 'bride-1.jpg', 'bridal-1.jpg', 'bridal-7.jpg'];
+
 const out = {
   proposal,
   groom: by('groom'),
   bride: by('bride'),
-  family: by('family'),
+  family: FAMILY_FRIENDS.map((f) => gallery.find(([u]) => u.endsWith('/' + f))).filter(Boolean),
   bridal: by('bridal'),
   venue, // ONLY the photos in public/photos/villa
   // Anything dropped into public/photos/gallery without a known prefix still shows up, under "More".

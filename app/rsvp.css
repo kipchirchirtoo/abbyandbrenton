@@ -194,14 +194,14 @@
 .pk-track.capturing .pk-page{box-shadow:none}
 .pk-defs{position:absolute;width:0;height:0}
 .pk-full-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%}
-.pk-full-photo.bw{filter:grayscale(1) contrast(1.05) brightness(.95)}
+.pk-full-photo.bw{filter:grayscale(1) sepia(.7) contrast(1.06) brightness(.98)}
 .pk-caps{font-family:'Playfair Display',serif;letter-spacing:.2em;text-transform:uppercase;font-size:2.9cqw}
 .pk-caps.small{font-size:2.4cqw}
 .pk-caps.burg{color:#B56346;font-family:'Cormorant Garamond',serif;font-weight:600}
 
 /* 1 cover: full-bleed couple photo, champagne script names */
 .pk-cover{background:#3a2418;color:#fbf4ea}
-.pk-cover .pk-full-photo{object-position:center 22%}
+.pk-cover .pk-full-photo{object-position:center 22%;filter:sepia(.95) saturate(1.05) hue-rotate(-6deg) contrast(1.03) brightness(1.08)}
 .pk-cover-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(40,22,14,.55) 0%,rgba(40,22,14,0) 20%,rgba(40,22,14,0) 42%,rgba(40,22,14,.78) 66%,rgba(40,22,14,.95) 100%)}
 .pk-kindly{position:absolute;left:0;right:0;top:7cqw;text-align:center;font-family:'Cormorant Garamond',serif;font-style:italic;letter-spacing:.2em;font-size:4cqw;line-height:1.5;color:#f3e3cb;text-shadow:0 1px 8px rgba(0,0,0,.45)}
 .pk-flourish{position:absolute;left:0;right:0;text-align:center;font-family:'Pinyon Script',cursive;color:#f6e7cc;line-height:1;text-shadow:0 2px 14px rgba(0,0,0,.5)}
@@ -253,8 +253,8 @@
 
 /* 4 diary page: gifts and dress code */
 .pk-diary{background:#d9cdbd}
-.pk-diary .pk-full-photo{object-position:center 42%}
-.pk-diary-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(250,243,232,0) 28%,rgba(250,243,232,.78) 52%,rgba(250,243,232,.96) 68%)}
+.pk-diary .pk-full-photo{object-position:center 42%;filter:sepia(.92) saturate(.95) contrast(1.02) brightness(1.06)}
+.pk-diary-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(214,172,118,.42) 0%,rgba(214,172,118,.18) 22%,rgba(250,243,232,0) 40%,rgba(250,243,232,.78) 52%,rgba(250,243,232,.96) 68%)}
 .pk-diary-body{position:absolute;left:8cqw;right:8cqw;bottom:6cqw;text-align:center;color:#6e4f3f}
 .pk-diary-names{font-family:'Playfair Display',serif;font-size:7.6cqw;color:#B56346;letter-spacing:-.01em;margin:1.6cqw 0 2cqw;line-height:1.1}
 .pk-diary-body hr{border:0;border-top:.3cqw solid rgba(110,79,63,.3);margin:4.4cqw 12cqw}

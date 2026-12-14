@@ -10,7 +10,7 @@ const LABELS: { key: string; label: string }[] = [
   { key: 'proposal', label: 'Proposal' },
   { key: 'groom', label: 'Groom' },
   { key: 'bride', label: 'Bride' },
-  { key: 'family', label: 'Family' },
+  { key: 'family', label: 'Family & Friends' },
   { key: 'bridal', label: 'Bridal Team' },
   { key: 'venue', label: 'Event Location' },
   { key: 'more', label: 'More' },
@@ -19,7 +19,8 @@ const LABELS: { key: string; label: string }[] = [
 export default function Gallery({ data }: { data: GalleryData }) {
   const tabs = useMemo(() => {
     const cats = LABELS.filter((t) => (data[t.key]?.length ?? 0) > 0);
-    const all = cats.flatMap((t) => data[t.key]);
+    const seen = new Set<string>();
+    const all = cats.flatMap((t) => data[t.key]).filter(([u]) => (seen.has(u) ? false : (seen.add(u), true)));
     return [{ key: 'all', label: 'All photos', photos: all }, ...cats.map((t) => ({ ...t, photos: data[t.key] }))];
   }, [data]);
 

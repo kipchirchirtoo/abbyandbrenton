@@ -6,16 +6,17 @@ type List = [string, number, number][];
 /** Home-page gallery teaser: a mosaic of photos from every category, linking to the full gallery. */
 export default function GalleryPreview() {
   const d = data as unknown as Record<string, List>;
-  const total = Object.values(d).reduce((n, l) => n + l.length, 0);
+  const total = new Set(Object.values(d).flatMap((l) => l.map((x) => x[0]))).size;
 
   // Interleave categories so the mosaic shows variety: proposal first, then one from each other set.
   // Nine tiles = one large (2x2) + eight small, which fills the 4-column grid with no gaps.
   const order = ['proposal', 'bride', 'groom', 'family', 'bridal', 'venue'];
   const picks: string[] = [];
+  const skipDup = (u: string) => picks.includes(u);
   for (let round = 0; picks.length < 9 && round < 5; round++) {
     for (const k of order) {
       const item = d[k]?.[round];
-      if (item && picks.length < 9) picks.push(item[0]);
+      if (item && picks.length < 9 && !skipDup(item[0])) picks.push(item[0]);
     }
   }
   const extra = total - picks.length;

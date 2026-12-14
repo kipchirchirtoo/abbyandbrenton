@@ -13,14 +13,14 @@ export default async function GalleryPage() {
   if (!access.allowed) return <PrivateAccess reason={access.reason} />;
 
   const gallery = data as unknown as GalleryData;
-  const total = Object.values(gallery).reduce((n, list) => n + list.length, 0);
+  const total = new Set(Object.values(gallery).flatMap((list) => list.map(([u]) => u))).size;
 
   return (
     <>
       <PageHero
         eyebrow="Gallery"
         title="Moments we love"
-        sub={`${total} photos: our proposal, the groom, the bride, our family, our bridal team and the places we celebrate.`}
+        sub={`${total} photos: our proposal, the groom, the bride, our family and friends, our bridal team and the places we celebrate.`}
         image="/photos/proposal/hero-3.jpg"
         collage={[
           { src: '/photos/proposal/story-1.jpg', pos: 'center 22%' },
