@@ -340,7 +340,7 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="pk-full-photo" src="/photos/hero1.jpg" alt="" crossOrigin="anonymous" />
           <div className="pk-cover-shade" aria-hidden="true" />
-          <p className="pk-cover-link" data-pk-link>Click this link to open your invitation online<br /><span>abigaelandbrenton.vercel.app</span></p>
+          <p className="pk-cover-link" data-pk-link>Click this link to open your invitation online<span>abigaelandbrenton.vercel.app</span></p>
           <p className="pk-kindly">kindly join us<br />for the wedding of</p>
           <p className="pk-flourish a">{couple.bride} &amp; {couple.groom}</p>
           <p className="pk-cover-date"><b>15.01.2027</b><span>FROM 11 AM</span></p>
@@ -358,7 +358,9 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
             </svg>
             <div className="pk-letter">
               <p className="pk-tiny">The family of</p>
-              <p className="pk-guest pk-hosts">Mr and Mrs Daniel Ronoh and Mr and Mrs Kenneth Tonui</p>
+              <p className="pk-hosts-name">Mr and Mrs Daniel Ronoh</p>
+            <p className="pk-hosts-and">and</p>
+            <p className="pk-hosts-name">Mr and Mrs Kenneth Tonui</p>
               <p className="pk-hosts-sub">(of the Famous Gates Hotels – FG)</p>
               <p className="pk-body">invite you to celebrate the beautiful marriage of</p>
             </div>
@@ -452,7 +454,7 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
               <p className="pk-pass-ref">From 11 AM</p>
               <p className="pk-pass-sub">{venue.name} · {venue.area}</p>
               <p className="pk-pass-sub">Kindly RSVP by 30 December 2026</p>
-              <p className="pk-pass-link" data-pk-link>Click this link to open your invitation online<br /><span>abigaelandbrenton.vercel.app</span></p>
+              <p className="pk-pass-link" data-pk-link>Click this link to open your invitation online<span>abigaelandbrenton.vercel.app</span></p>
             </div>
           </div>
         </section>
