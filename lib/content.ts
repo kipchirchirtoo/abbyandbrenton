@@ -108,7 +108,19 @@ export const faqs: { q: string; a: string }[] = [
 /* ---------------- Bridal team ---------------- */
 // Add each person here to replace a placeholder card on The Party page: { name: 'Full Name', role: 'Best man', side: 'groom' } (side 'bride' for bridesmaids).
 // Add `photo: '/photos/...'` later when you have one. Until then the page shows "Name coming soon" placeholders.
-export const bridalMembers: { name: string; role: string; side: 'bride' | 'groom'; photo?: string }[] = [];
+export const bridalMembers: { name: string; role: string; side: 'bride' | 'groom'; photo?: string }[] = [
+  { name: 'Alvin Bii', role: 'Groomsman', side: 'groom', photo: '/photos/party/alvin-bii.jpg' },
+  { name: 'Braxon', role: 'Groomsman', side: 'groom', photo: '/photos/party/braxon.jpg' },
+  { name: 'Gidii', role: 'Groomsman', side: 'groom', photo: '/photos/party/gidii.jpg' },
+  { name: 'JP', role: 'Groomsman', side: 'groom', photo: '/photos/party/jp.jpg' },
+  { name: 'Kevo', role: 'Groomsman', side: 'groom', photo: '/photos/party/kevo.jpg' },
+  { name: 'Newton', role: 'Groomsman', side: 'groom', photo: '/photos/party/newton.jpg' },
+  { name: 'Chemu', role: 'Bridesmaid', side: 'bride', photo: '/photos/party/chemu.jpg' },
+  { name: 'Chero', role: 'Bridesmaid', side: 'bride', photo: '/photos/party/chero.jpg' },
+  { name: 'Grace Bii', role: 'Bridesmaid', side: 'bride', photo: '/photos/party/grace-bii.jpg' },
+  { name: 'Mellisa', role: 'Bridesmaid', side: 'bride', photo: '/photos/party/mellisa.jpg' },
+  { name: 'Precious', role: 'Bridesmaid', side: 'bride', photo: '/photos/party/precious.jpg' },
+];
 
 export const bridalStory = {
   title: 'The people who made us who we are',
