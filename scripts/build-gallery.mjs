@@ -68,13 +68,24 @@ const other = gallery.filter(([u]) => !known.has(path.basename(u).toLowerCase().
 // "Family & Friends" shows only these hand-picked photos (not every family-N.jpg in the folder).
 const FAMILY_FRIENDS = ['groom-2.jpg', 'groom-5.jpg', 'groom-6.jpg', 'bride-1.jpg', 'bridal-1.jpg', 'bridal-7.jpg'];
 
+// Keep the gallery short: a fixed number per category. `keep` files always stay, the rest are spread evenly.
+const base = (u) => path.basename(u);
+function pick(list, n, keep = []) {
+  if (list.length <= n) return list;
+  const chosen = new Set(list.filter(([u]) => keep.includes(base(u))).map(([u]) => u));
+  const rest = list.filter(([u]) => !chosen.has(u));
+  const need = Math.max(0, n - chosen.size);
+  for (let i = 0; i < need; i++) chosen.add(rest[Math.floor((i + 0.5) * rest.length / need)][0]);
+  return list.filter(([u]) => chosen.has(u));
+}
+
 const out = {
   proposal,
-  groom: by('groom'),
-  bride: by('bride'),
+  groom: pick(by('groom'), 4, ['groom-2.jpg', 'groom-5.jpg', 'groom-6.jpg']),
+  bride: pick(by('bride'), 5, ['bride-1.jpg', 'bride-2.jpg']),
   family: FAMILY_FRIENDS.map((f) => gallery.find(([u]) => u.endsWith('/' + f))).filter(Boolean),
-  bridal: by('bridal'),
-  venue, // ONLY the photos in public/photos/villa
+  bridal: pick(by('bridal'), 5, ['bridal-1.jpg', 'bridal-3.jpg', 'bridal-7.jpg']),
+  venue: pick(venue, 12, ['v-76.jpg', 'v-80.jpg']), // ONLY the photos in public/photos/villa
   // Anything dropped into public/photos/gallery without a known prefix still shows up, under "More".
   more: other,
 };
