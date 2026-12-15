@@ -98,6 +98,7 @@ export default function RsvpAdmin({ records, mode, open, closesAt }: Props) {
               <option value="stay-pending">Accommodation pending</option>
             </select>
             <a className="btn" href="/api/admin/rsvp/export">Export CSV</a>
+            <a className="btn solid" href="/api/admin/rsvp/export-pdf">Export PDF</a>
             <a className="btn" href="/admin/rsvp/print" target="_blank" rel="noopener">Print check-in list</a>
           </div>
         </div>
