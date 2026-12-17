@@ -102,7 +102,10 @@ export function buildGuestReport(all: ResponseRecord[]): Buffer {
     });
     y += 10;
   };
-  const wrap = (s: string, w: number, size: number, bold = false): string[] => {
+  // Built-in PDF fonts cannot draw emoji or non-Latin letters (they come out as garbage), so drop them.
+  const clean = (t: string) => t.normalize('NFC').replace(/[^\u0020-\u007E\u00A0-\u00FF\u2018\u2019\u201C\u201D\u2013\u2014\u2026\u2022\n]/g, '').replace(/[ \t]{2,}/g, ' ').trim();
+  const wrap = (raw: string, w: number, size: number, bold = false): string[] => {
+    const s = clean(raw || '');
     doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size);
     return s ? (doc.splitTextToSize(s, w - 2 * PAD) as string[]) : [];
   };
