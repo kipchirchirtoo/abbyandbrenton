@@ -143,48 +143,60 @@ export function buildGuestReport(all: ResponseRecord[]): Buffer {
     { label: 'Attending', w: 23 }, { label: 'Notes', w: 34, align: 'left' },
   ];
   tableHead(gcols);
-  type Line = { name: string; rel: string; email: string; phone: string; attending: boolean; note: string };
-  const noneish = (s?: string | null) => !s || !s.trim() || /^(none|n\/a|no|nil|-)$/i.test(s.trim());
-  const lines: Line[] = [];
-  for (const r of responses) {
+  const noneish = (t?: string | null) => !t || !t.trim() || /^(none|n\/a|no|nil|-)$/i.test(t.trim());
+  // One row per invitation: the main guest first, their plus-ones and children stacked under them. The running
+  // number continues person by person, so the last number is the total head count.
+  type Person = { name: string; rel: string; email: string; phone: string; attending: boolean; note: string };
+  const groups: Person[][] = responses.map((r) => {
     const extra = [!noneish(r.accessibility) ? `Access: ${r.accessibility}` : '', !noneish(r.specialRequests) ? r.specialRequests! : '', r.stay ? `Stay: ${r.stay.roomName} x${r.stay.units} (${r.stay.status})` : ''].filter(Boolean).join(' · ');
     if (!r.attending || r.guests.length === 0) {
-      lines.push({ name: r.fullName, rel: 'Main guest', email: r.email, phone: r.whatsapp, attending: r.attending, note: r.attending ? extra : ['Declined', extra].filter(Boolean).join(' · ') });
-      continue;
+      return [{ name: r.fullName, rel: 'Main guest', email: r.email, phone: r.whatsapp, attending: r.attending, note: r.attending ? extra : ['Declined', extra].filter(Boolean).join(' · ') }];
     }
     const primary = r.guests.find((g) => g.isPrimary) ?? r.guests[0];
-    for (const g of r.guests) {
+    const ordered = [primary, ...r.guests.filter((g) => g.id !== primary.id)];
+    return ordered.map((g) => {
       const main = g.id === primary.id;
-      lines.push({
+      return {
         name: g.fullName,
         rel: main ? 'Main guest' : `${g.category === 'child' ? 'Child' : 'Guest'} of ${primary.fullName.split(' ')[0]}`,
         email: main ? r.email : g.email ?? '',
         phone: main ? r.whatsapp : g.whatsapp ?? '',
         attending: true,
         note: [!noneish(g.dietary) ? `Diet: ${g.dietary}` : '', main ? extra : ''].filter(Boolean).join(' · '),
-      });
-    }
-  }
-  lines.forEach((l, i) => {
-    const nameL = wrap(l.name, gcols[1].w, 9.5, true), relL = wrap(l.rel, gcols[2].w, 9), emailL = wrap(l.email, gcols[3].w, 9);
-    const phoneL = wrap(l.phone, gcols[4].w, 9), noteL = wrap(l.note, gcols[7].w, 8.2);
-    const h = Math.max(MIN_ROW, Math.max(nameL.length, relL.length, emailL.length, phoneL.length, noteL.length) * LH + 5.2);
-    if (y + h > PH - 14) newPage(gcols, 'Abigael & Brenton  ·  Our Guest List (continued)');
-    rowFrame(gcols, h, i % 2 === 1);
-    let x = M;
-    put([String(i + 1)], x, { color: MUTE }); x += gcols[0].w;
-    put(nameL, x, { bold: true }); x += gcols[1].w;
-    put(relL, x, { color: MUTE }); x += gcols[2].w;
-    put(emailL, x); x += gcols[3].w;
-    put(phoneL, x); x += gcols[4].w;
-    box(x + gcols[5].w / 2 - 2.2, y + h / 2 - 2.2, true); x += gcols[5].w;
-    box(x + gcols[6].w / 2 - 2.2, y + h / 2 - 2.2, l.attending); x += gcols[6].w;
-    put(noteL, x, { color: MUTE, size: 8.2 });
-    y += h;
+      };
+    });
   });
-  if (lines.length === 0) { ink(MUTE); doc.setFont('helvetica', 'italic'); doc.setFontSize(10); doc.text('No RSVPs yet.', PW / 2, y + 10, { align: 'center' }); }
+  let personNo = 0;
+  groups.forEach((people, gi) => {
+    const blocks = people.map((l) => {
+      const nameL = wrap(l.name, gcols[1].w, 9.5, true), relL = wrap(l.rel, gcols[2].w, 9), emailL = wrap(l.email, gcols[3].w, 9);
+      const phoneL = wrap(l.phone, gcols[4].w, 9), noteL = wrap(l.note, gcols[7].w, 8.2);
+      return { l, nameL, relL, emailL, phoneL, noteL, h: Math.max(MIN_ROW - 1, Math.max(nameL.length, relL.length, emailL.length, phoneL.length, noteL.length) * LH + 4.6) };
+    });
+    const total = blocks.reduce((n, b) => n + b.h, 0);
+    if (y + total > PH - 14) newPage(gcols, 'Abigael & Brenton  ·  Our Guest List (continued)');
+    rowFrame(gcols, total, gi % 2 === 1);
+    const top = y;
+    blocks.forEach((b, bi) => {
+      personNo++;
+      y = top + blocks.slice(0, bi).reduce((n, x) => n + x.h, 0);
+      if (bi > 0) { stroke(LINE); doc.setLineDashPattern([0.8, 0.8], 0); doc.line(M + gcols[0].w, y, M + TW, y); doc.setLineDashPattern([], 0); }
+      let x = M;
+      put([String(personNo)], x, { color: MUTE }); x += gcols[0].w;
+      put(b.nameL, x, { bold: bi === 0 }); x += gcols[1].w;
+      put(b.relL, x, { color: MUTE }); x += gcols[2].w;
+      put(b.emailL, x); x += gcols[3].w;
+      put(b.phoneL, x); x += gcols[4].w;
+      box(x + gcols[5].w / 2 - 2.2, y + b.h / 2 - 2.2, true); x += gcols[5].w;
+      box(x + gcols[6].w / 2 - 2.2, y + b.h / 2 - 2.2, b.l.attending); x += gcols[6].w;
+      put(b.noteL, x, { color: MUTE, size: 8.2 });
+    });
+    y = top + total;
+  });
+  if (groups.length === 0) { ink(MUTE); doc.setFont('helvetica', 'italic'); doc.setFontSize(10); doc.text('No RSVPs yet.', PW / 2, y + 10, { align: 'center' }); }
 
   /* ================= RSVPs & messages ================= */
+  doc.addPage();
   heading('Abigael & Brenton', 'RESPONSES & MESSAGES', 'WHAT OUR LOVED ONES SAID', `${attending.length} attending  ·  ${declined.length} declined  ·  ${withMessage} messages`);
   heart(PW / 2, 3.6, 0.8);
   y = 69;
