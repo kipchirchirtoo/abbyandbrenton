@@ -134,13 +134,13 @@ export function buildGuestReport(all: ResponseRecord[]): Buffer {
   };
 
   /* ================= Guest list ================= */
-  heading('Abigael & Brenton', 'OUR GUEST LIST', 'FRIDAY 15 JANUARY 2027  ·  SULTAN PALACE, KIKAMBALA, COAST',
+  heading('Abigael & Brenton', 'OUR GUEST LIST & RESPONSES', 'FRIDAY 15 JANUARY 2027  ·  SULTAN PALACE, KIKAMBALA, COAST',
     `${responses.length} invitations  ·  ${attendingPeople} guests attending  ·  ${declined.length} declined  ·  ${withMessage} messages from our loved ones  ·  Generated ${new Date().toLocaleDateString('en-GB', { timeZone: 'Africa/Nairobi', dateStyle: 'medium' })}`);
   y = 69;
   const gcols: Col[] = [
-    { label: 'No.', w: 12 }, { label: 'Guest Name', w: 54, align: 'left' }, { label: 'Relationship', w: 38, align: 'left' },
-    { label: 'Email', w: 60, align: 'left' }, { label: 'Phone', w: 36, align: 'left' }, { label: 'Invited', w: 20 },
-    { label: 'Attending', w: 23 }, { label: 'Notes', w: 34, align: 'left' },
+    { label: 'No.', w: 11 }, { label: 'Guest Name', w: 42, align: 'left' }, { label: 'Relationship', w: 28, align: 'left' },
+    { label: 'Email', w: 46, align: 'left' }, { label: 'Phone', w: 29, align: 'left' }, { label: 'Invited', w: 15 },
+    { label: 'Attending', w: 18 }, { label: 'Notes', w: 30, align: 'left' }, { label: 'Message to the couple', w: 58, align: 'left' },
   ];
   tableHead(gcols);
   const noneish = (t?: string | null) => !t || !t.trim() || /^(none|n\/a|no|nil|-)$/i.test(t.trim());
@@ -158,7 +158,7 @@ export function buildGuestReport(all: ResponseRecord[]): Buffer {
       const main = g.id === primary.id;
       return {
         name: g.fullName,
-        rel: main ? 'Main guest' : `${g.category === 'child' ? 'Child' : 'Guest'} of ${primary.fullName.split(' ')[0]}`,
+        rel: main ? 'Main guest' : `${g.category === 'child' ? 'Child' : 'Guest'} of ${primary.fullName.split(/\s+/).find((w) => !/^(mr|mrs|ms|miss|dr|rev|pastor|prof|hon)\.?$/i.test(w)) ?? primary.fullName.split(' ')[0]}`,
         email: main ? r.email : g.email ?? '',
         phone: main ? r.whatsapp : g.whatsapp ?? '',
         attending: true,
@@ -173,63 +173,32 @@ export function buildGuestReport(all: ResponseRecord[]): Buffer {
       const phoneL = wrap(l.phone, gcols[4].w, 9), noteL = wrap(l.note, gcols[7].w, 8.2);
       return { l, nameL, relL, emailL, phoneL, noteL, h: Math.max(MIN_ROW - 1, Math.max(nameL.length, relL.length, emailL.length, phoneL.length, noteL.length) * LH + 4.6) };
     });
-    const total = blocks.reduce((n, b) => n + b.h, 0);
-    if (y + total > PH - 14) newPage(gcols, 'Abigael & Brenton  ·  Our Guest List (continued)');
+    const msgL = wrap(responses[gi].message ? `“${responses[gi].message}”` : '', gcols[8].w, 8.6);
+    const total = Math.max(blocks.reduce((n, b) => n + b.h, 0), msgL.length ? msgL.length * LH + 5.2 : 0);
+    // the last person's block stretches so the group's rows always fill the whole group height
+    blocks[blocks.length - 1].h += total - blocks.reduce((n, b) => n + b.h, 0);
+    if (y + total > PH - 14) newPage(gcols, 'Abigael & Brenton  ·  Our Guest List & Responses (continued)');
     rowFrame(gcols, total, gi % 2 === 1);
     const top = y;
     blocks.forEach((b, bi) => {
       personNo++;
       y = top + blocks.slice(0, bi).reduce((n, x) => n + x.h, 0);
-      if (bi > 0) { stroke(LINE); doc.setLineDashPattern([0.8, 0.8], 0); doc.line(M + gcols[0].w, y, M + TW, y); doc.setLineDashPattern([], 0); }
+      if (bi > 0) { stroke(LINE); doc.setLineDashPattern([0.8, 0.8], 0); doc.line(M + gcols[0].w, y, M + TW - gcols[8].w, y); doc.setLineDashPattern([], 0); }
       let x = M;
       put([String(personNo)], x, { color: MUTE }); x += gcols[0].w;
       put(b.nameL, x, { bold: bi === 0 }); x += gcols[1].w;
       put(b.relL, x, { color: MUTE }); x += gcols[2].w;
       put(b.emailL, x); x += gcols[3].w;
       put(b.phoneL, x); x += gcols[4].w;
-      box(x + gcols[5].w / 2 - 2.2, y + b.h / 2 - 2.2, true); x += gcols[5].w;
-      box(x + gcols[6].w / 2 - 2.2, y + b.h / 2 - 2.2, b.l.attending); x += gcols[6].w;
+      box(x + gcols[5].w / 2 - 2.2, y + 3.1, true); x += gcols[5].w;
+      box(x + gcols[6].w / 2 - 2.2, y + 3.1, b.l.attending); x += gcols[6].w;
       put(b.noteL, x, { color: MUTE, size: 8.2 });
     });
+    y = top;
+    put(msgL, M + gcols.slice(0, 8).reduce((n, c) => n + c.w, 0), { size: 8.6 });
     y = top + total;
   });
   if (groups.length === 0) { ink(MUTE); doc.setFont('helvetica', 'italic'); doc.setFontSize(10); doc.text('No RSVPs yet.', PW / 2, y + 10, { align: 'center' }); }
-
-  /* ================= RSVPs & messages ================= */
-  doc.addPage();
-  heading('Abigael & Brenton', 'RESPONSES & MESSAGES', 'WHAT OUR LOVED ONES SAID', `${attending.length} attending  ·  ${declined.length} declined  ·  ${withMessage} messages`);
-  heart(PW / 2, 3.6, 0.8);
-  y = 69;
-  const rcols: Col[] = [
-    { label: 'No.', w: 12 }, { label: 'Guest Name', w: 48, align: 'left' }, { label: 'RSVP Status', w: 82 },
-    { label: 'Guests', w: 18 }, { label: 'Meal / Dietary', w: 38, align: 'left' }, { label: 'Message to the couple & notes', w: 79, align: 'left' },
-  ];
-  tableHead(rcols);
-  responses.forEach((r, i) => {
-    const nameL = wrap(r.fullName, rcols[1].w, 9.5, true);
-    const diet = r.attending ? [...new Set([r.dietary, ...r.guests.map((g) => g.dietary)].filter((d): d is string => !noneish(d)))].join(', ') : '';
-    const dietL = wrap(diet || '-', rcols[4].w, 8.6);
-    const rem = [r.message ? `“${r.message}”` : '', r.specialRequests && !noneish(r.specialRequests) ? `Requests: ${r.specialRequests}` : '', r.accessibility && !noneish(r.accessibility) ? `Access: ${r.accessibility}` : '', r.stay ? `Stay: ${r.stay.roomName} x${r.stay.units} (${r.stay.status})` : ''].filter(Boolean).join('  ·  ');
-    const remL = wrap(rem || '-', rcols[5].w, 8.6);
-    const h = Math.max(MIN_ROW, Math.max(nameL.length, dietL.length, remL.length) * LH + 5.2);
-    if (y + h > PH - 14) newPage(rcols, 'Abigael & Brenton  ·  Responses & Messages (continued)');
-    rowFrame(rcols, h, i % 2 === 1);
-    let x = M;
-    put([String(i + 1)], x, { color: MUTE }); x += rcols[0].w;
-    put(nameL, x, { bold: true }); x += rcols[1].w;
-    const opts: [string, boolean][] = [['Attending', r.attending], ['Not Attending', !r.attending], ['No Response', false]];
-    opts.forEach(([label, on], k) => {
-      const ox = x + 2.5 + k * 26;
-      box(ox, y + h / 2 - 2.2, on);
-      doc.setFont('helvetica', on ? 'bold' : 'normal'); doc.setFontSize(8); ink(on ? BURG : MUTE);
-      doc.text(label, ox + 5.6, y + h / 2 + 1.1);
-    });
-    x += rcols[2].w;
-    put([r.attending ? String(r.guests.length || r.adults + r.children) : '-'], x); x += rcols[3].w;
-    put(dietL, x, { color: MUTE, size: 8.6 }); x += rcols[4].w;
-    put(remL, x, { size: 8.6 });
-    y += h;
-  });
 
   /* ---------- footer on every page ---------- */
   const pages = doc.getNumberOfPages();
