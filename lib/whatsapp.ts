@@ -12,7 +12,7 @@ export function whatsappConfigured(): boolean {
  * The template must contain ONE body variable, {{1}}, which receives the private invitation link.
  * Business-initiated messages to guests can only be sent as approved templates.
  */
-export async function sendInvitationWhatsApp(to: string, viewUrl: string): Promise<WhatsAppOutcome> {
+export async function sendInvitationWhatsApp(to: string, viewUrl: string, origin?: string): Promise<WhatsAppOutcome> {
   const token = process.env.WHATSAPP_TOKEN;
   const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
   if (!token || !phoneId) {
@@ -32,7 +32,14 @@ export async function sendInvitationWhatsApp(to: string, viewUrl: string): Promi
         template: {
           name: process.env.WHATSAPP_TEMPLATE_NAME || 'wedding_invitation',
           language: { code: process.env.WHATSAPP_TEMPLATE_LANG || 'en' },
-          components: [{ type: 'body', parameters: [{ type: 'text', text: viewUrl }] }],
+          components: [
+            // The approved template has a PDF (document) header: every send must include it or Meta rejects the message.
+            {
+              type: 'header',
+              parameters: [{ type: 'document', document: { link: `${(origin || process.env.NEXT_PUBLIC_SITE_URL || 'https://abigaelandbrenton.vercel.app').replace(/\/$/, '')}/Abigael-Brenton-Invitation.pdf`, filename: 'Abigael-Brenton-Wedding-Invitation.pdf' } }],
+            },
+            { type: 'body', parameters: [{ type: 'text', text: viewUrl }] },
+          ],
         },
       }),
       cache: 'no-store',

@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   if (!record || !record.attending) return Response.json({ error: 'No invitation for this guest.' }, { status: 404 });
 
   const { token, rollback } = await rotateViewToken(record.id);
-  const out = await sendInvitationWhatsApp(record.whatsapp, `${siteOrigin(req)}/invitation/${token}`);
+  const out = await sendInvitationWhatsApp(record.whatsapp, `${siteOrigin(req)}/invitation/${token}`, siteOrigin(req));
   if (!out.ok) {
     await rollback(); // keep the previously shared link working when nothing was delivered
     return Response.json({ error: out.message }, { status: out.reason === 'not_configured' ? 503 : 502 });
