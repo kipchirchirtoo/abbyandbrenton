@@ -111,7 +111,7 @@ export default function RsvpAdmin({ records, mode, open, closesAt }: Props) {
 
       <div className="admin-card table-wrap">
         <div className="table-head">
-          <h2>All RSVPs ({shown.length})</h2>
+          <h2>All RSVPs ({shown.length}) <small className="hint">· {shown.reduce((n, r) => n + (r.attending ? r.guests.length : 0), 0)} guests attending, plus-ones included</small></h2>
           <div className="head-tools">
             <input type="search" placeholder="Search name, phone, email or reference" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search RSVPs" />
             <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter">
@@ -143,6 +143,9 @@ export default function RsvpAdmin({ records, mode, open, closesAt }: Props) {
                     <td><b>{r.reference}</b><br /><small>{fmtDateTime(r.submittedAt)}</small></td>
                     <td>
                       {r.fullName}
+                      {r.attending && r.guests.filter((g) => !g.isPrimary).map((g) => (
+                        <div key={g.id} className="plus-one"><small>+ {g.fullName} <span className="hint">· {g.category}{g.checkedInAt ? ' · checked in' : ''}</span></small></div>
+                      ))}
                       {r.message && <><br /><small className="row-message">💬 “{r.message.length > 90 ? r.message.slice(0, 90) + '…' : r.message}”</small></>}
                     </td>
                     <td><a href={`mailto:${r.email}`}>{r.email}</a><br /><a href={`https://wa.me/${r.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">{r.whatsapp}</a></td>
