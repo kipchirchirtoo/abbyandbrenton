@@ -136,9 +136,9 @@ export function buildGuestReport(all: ResponseRecord[]): Buffer {
   y = 71;
 
   const gcols: Col[] = [
-    { label: 'No.', w: 9 }, { label: 'Guest Name', w: 38, align: 'left' }, { label: 'Relationship', w: 26, align: 'left' },
-    { label: 'Address / Email', w: 38, align: 'left' }, { label: 'Phone', w: 26, align: 'left' }, { label: 'Invited', w: 14 },
-    { label: 'Attending', w: 16 }, { label: 'Notes', w: 23, align: 'left' },
+    { label: 'No.', w: 9 }, { label: 'Guest Name', w: 36, align: 'left' }, { label: 'Relationship', w: 32, align: 'left' },
+    { label: 'Address / Email', w: 36, align: 'left' }, { label: 'Phone', w: 26, align: 'left' }, { label: 'Invited', w: 14 },
+    { label: 'Attending', w: 16 }, { label: 'Notes', w: 21, align: 'left' },
   ];
   tableHead(gcols);
   type Line = { name: string; rel: string; email: string; phone: string; attending: boolean; note: string };
@@ -153,11 +153,11 @@ export function buildGuestReport(all: ResponseRecord[]): Buffer {
       const main = g.id === primary.id;
       lines.push({
         name: g.fullName,
-        rel: main ? 'Main guest' : `${g.category === 'child' ? 'Child' : 'Plus one'} of ${primary.fullName.split(' ')[0]}`,
+        rel: main ? 'Main guest' : `${g.category === 'child' ? 'Child' : 'Guest'} of ${primary.fullName.split(' ')[0]}`,
         email: main ? r.email : g.email ?? '',
         phone: main ? r.whatsapp : g.whatsapp ?? '',
         attending: true,
-        note: [g.dietary, main && r.stay ? r.stay.roomName : ''].filter(Boolean).join(' · '),
+        note: [g.dietary && !/^(none|n\/a|no|nil|-)$/i.test(g.dietary.trim()) ? g.dietary : '', main && r.stay ? r.stay.roomName : ''].filter(Boolean).join(' · '),
       });
     }
   }
