@@ -5,13 +5,14 @@ import { useRouter } from 'next/navigation';
 import type { BookingRow } from '@/lib/bookings';
 
 const NO_ROOM = 'Paid — no room';
+const STATUS_NAME: Record<string, string> = { paid: 'Confirmed', all: 'All statuses', pending: 'Awaiting payment', review: 'Under review', failed: 'Failed', cancelled: 'Cancelled' };
 
 const pillClass: Record<string, string> = { paid: 'accepted', pending: 'pending', review: 'sent', failed: 'declined', cancelled: 'revoked' };
 const fmtDate = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 export default function BookingsTable({ bookings, rsvps }: { bookings: BookingRow[]; rsvps: Record<string, { reference: string; name: string }> }) {
   const router = useRouter();
-  const [filter, setFilter] = useState<string>('all');
+  const [filter, setFilter] = useState<string>('paid');
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const shown = filter === 'all' ? bookings : bookings.filter((b) => b.status === filter);
@@ -34,9 +35,10 @@ export default function BookingsTable({ bookings, rsvps }: { bookings: BookingRo
         <h2>All bookings ({shown.length})</h2>
         <div className="head-tools">
           <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter by status">
-            {['all', 'paid', 'pending', 'review', 'failed', 'cancelled'].map((s) => <option key={s} value={s}>{s === 'all' ? 'All statuses' : s}</option>)}
+            {['paid', 'all', 'pending', 'review', 'failed', 'cancelled'].map((s) => <option key={s} value={s}>{STATUS_NAME[s]}</option>)}
           </select>
           <a className="btn" href="/api/admin/bookings/export">Export CSV</a>
+          <a className="btn solid" href={`/api/admin/bookings/export-pdf${filter === 'all' ? '' : `?status=${filter}`}`}>Export PDF</a>
         </div>
       </div>
       <table>
@@ -56,7 +58,7 @@ export default function BookingsTable({ bookings, rsvps }: { bookings: BookingRo
               <td>{b.response_id && rsvps[b.response_id] ? <><b>{rsvps[b.response_id].reference}</b><br /><small>{rsvps[b.response_id].name}</small></> : <small>Booked on /stay</small>}</td>
               <td>{b.currency} {b.total.toLocaleString('en-KE')}</td>
               <td>
-                <span className={`pill ${pillClass[b.status] ?? ''}`}>{b.status === 'review' && b.payment_note?.startsWith(NO_ROOM) ? 'paid: no room' : b.status}</span>
+                <span className={`pill ${pillClass[b.status] ?? ''}`}>{b.status === 'review' && b.payment_note?.startsWith(NO_ROOM) ? 'paid: no room' : STATUS_NAME[b.status] ?? b.status}</span>
                 {b.status === 'review' && b.payment_note?.startsWith(NO_ROOM) && <><br /><b className="warn">Paid — no room, refund or reassign</b></>}
                 {b.payhero_receipt && <><br /><small>M-Pesa {b.payhero_receipt}</small></>}
                 {b.payment_note && <><br /><small className="warn">{b.payment_note}</small></>}
