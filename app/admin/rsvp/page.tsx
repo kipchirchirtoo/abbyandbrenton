@@ -5,7 +5,8 @@ import { getAllResponses } from '@/lib/rsvp/store';
 import { getRsvpStatus } from '@/lib/rsvp/state';
 import { computeStats } from '@/lib/rsvp/stats';
 import { stayRooms } from '@/lib/rsvp/validation';
-import RsvpAdmin from './RsvpAdmin';
+import RsvpAdmin, { type LinkedBooking } from './RsvpAdmin';
+import { isNoRoom, type BookingRow } from '@/lib/bookings';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,6 +38,17 @@ export default async function RsvpDashboard() {
     /* the older invitation tables are optional */
   }
 
+  // Website room bookings made from an RSVP (the shared booking engine).
+  const linked: Record<string, LinkedBooking> = {};
+  try {
+    const { data } = await getAdminClient().from('wedding_bookings').select('*').not('response_id', 'is', null).order('created_at', { ascending: true });
+    for (const b of (data ?? []) as BookingRow[]) {
+      if (b.response_id) linked[b.response_id] = { reference: b.reference, status: b.status, roomName: b.room_name, rooms: b.rooms, total: b.total, note: b.payment_note, noRoom: isNoRoom(b) };
+    }
+  } catch {
+    /* bookings table unavailable */
+  }
+
   const stats = computeStats(records, pendingInvites);
   const rooms = stayRooms();
 
@@ -58,7 +70,8 @@ export default async function RsvpDashboard() {
         <div><b>{stats.pending}</b><span>Pending (invited, no reply)</span></div>
       </div>
 
-      <h2>Accommodation requests</h2>
+      <h2>Legacy accommodation requests</h2>
+      <p className="hint">Requests made with the old RSVP form. New RSVPs book and pay for rooms through the booking engine instead (see Room bookings). Legacy requests count against availability only once confirmed.</p>
       <div className="stats">
         <div><b>{stats.stay.total}</b><span>Total requests</span></div>
         {rooms.map((r) => (
@@ -83,7 +96,7 @@ export default async function RsvpDashboard() {
       </div>
       <div className="progress" aria-hidden="true"><i style={{ width: `${stats.checkin.percent}%` }} /></div>
 
-      <RsvpAdmin records={records} mode={status.mode} open={status.open} closesAt={status.closesAt} />
+      <RsvpAdmin linked={linked} records={records} mode={status.mode} open={status.open} closesAt={status.closesAt} />
     </>
   );
 }

@@ -98,7 +98,7 @@ export const faqs: { q: string; a: string }[] = [
   { q: 'What is the dress code?', a: 'Elegant, coastal garden chic. Please wear champagne, warm taupe, soft mocha, dusty rose, terracotta or antique gold. Please avoid white, green (no one should wear green), black, beige and any colour not in our palette. See the Dress Code page for details.' },
   { q: 'How do I RSVP, and by when?', a: 'Use the RSVP page. Kindly reply by 30 December 2026 so we can plan seating and catering.' },
   { q: 'Can I bring a plus one or children?', a: 'Your personal invitation shows exactly how many guests it covers. If you need to change this, please contact us before the RSVP deadline.' },
-  { q: 'Where can I stay?', a: 'You can book and pay for a room on the Book a Room page. We recommend booking early as the coast is busy in January.' },
+  { q: 'Where can I stay?', a: 'You can book and pay for a room on the Book a Room page, or choose “Yes, please” to accommodation on the RSVP form: both use the same booking and M-Pesa payment. One person books the rooms for the whole party and names everyone staying. A room is confirmed once the M-Pesa payment completes. We recommend booking early as the coast is busy in January.' },
   { q: 'Is there parking?', a: 'Yes. Please follow the ushers’ directions when you arrive. We encourage carpooling where you can.' },
   { q: 'Will photos be taken?', a: 'Our photographers will capture the day. Please enjoy the moment and share your favourites with ' + couple.hashtag + '.' },
   { q: 'How can I send a gift?', a: 'Your presence is the greatest gift. If you would like to contribute, use the M-Pesa Gift page to trigger an instant M-Pesa STK prompt or send directly to Paybill 862862 (Account 0170230003880 — BRENTON KIPRUTO).' },
@@ -173,11 +173,12 @@ export type Hotel = {
 
 export const stay = {
   intro:
-    'We would love for you to stay close and celebrate with us. Choose your room, pay securely online, and your booking is confirmed straight away.',
+    'We would love for you to stay close and celebrate with us. Choose your room and pay securely with M-Pesa; your booking is confirmed once the payment completes.',
   currency: 'KES',
   // Dates guests may book between (inclusive of check-in, exclusive of check-out day beyond max).
   minDate: '2027-01-12',
   maxDate: '2027-01-26',
+  maxCheckIn: '2027-01-19', // latest check-in; check-out may be up to maxDate (7 nights max)
   defaultCheckIn: '2027-01-15',
   defaultCheckOut: '2027-01-16',
   hotels: [

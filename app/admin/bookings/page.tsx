@@ -1,7 +1,7 @@
 import { requireAdminPage } from '@/lib/admin-auth';
 import { getAdminClient } from '@/lib/supabase/admin';
 import Link from 'next/link';
-import { roomsLeft, type BookingRow } from '@/lib/bookings';
+import { isNoRoom, roomsLeft, type BookingRow } from '@/lib/bookings';
 import { stay } from '@/lib/content';
 import { getAllResponses } from '@/lib/rsvp/store';
 import BookingsTable from './BookingsTable';
@@ -27,7 +27,8 @@ export default async function BookingsPage() {
   const paid = bookings.filter((b) => b.status === 'paid');
   const revenue = paid.reduce((n, b) => n + b.total, 0);
   const roomNights = paid.reduce((n, b) => n + b.nights * b.rooms, 0);
-  const review = bookings.filter((b) => b.status === 'review').length;
+  const review = bookings.filter((b) => b.status === 'review' && !isNoRoom(b)).length;
+  const noRoom = bookings.filter(isNoRoom);
   const pending = bookings.filter((b) => b.status === 'pending').length;
 
   return (
@@ -38,6 +39,7 @@ export default async function BookingsPage() {
         <div><b>{paid.length}</b><span>Paid bookings · {roomNights} room-nights</span></div>
         <div><b>{pending}</b><span>Awaiting payment</span></div>
         <div><b>{review}</b><span>Need review</span></div>
+        <div><b>{noRoom.length}</b><span>Paid — no room (refund or reassign)</span></div>
       </div>
 
       <div className="admin-card table-wrap">
@@ -63,7 +65,7 @@ export default async function BookingsPage() {
 
       <div className="admin-card table-wrap">
         <div className="table-head">
-          <h2>Rooms requested through RSVPs ({requests.length})</h2>
+          <h2>Legacy requests from the old RSVP form ({requests.length})</h2>
           <Link className="btn" href="/admin/rsvp">Confirm or decline on the RSVP page</Link>
         </div>
         <table>
@@ -86,7 +88,7 @@ export default async function BookingsPage() {
         </table>
       </div>
 
-      <BookingsTable bookings={bookings} />
+      <BookingsTable bookings={bookings} rsvps={Object.fromEntries((await getAllResponses().catch(() => [])).map((r) => [r.id, { reference: r.reference, name: r.fullName }]))} />
     </>
   );
 }

@@ -4,7 +4,8 @@ import { applyPayHeroBookingResult } from '@/lib/bookings';
 export const dynamic = 'force-dynamic';
 
 /**
- * PayHero webhook callback for BOTH wedding gifts (GF-...) and room bookings (AB-...).
+ * PayHero webhook callback for BOTH room bookings and wedding gifts. The reference is looked up in
+ * wedding_bookings first, then in wedding_gifts; nothing is routed by prefix.
  * PayHero posts transaction outcomes here once a guest enters or cancels their M-Pesa PIN.
  */
 export async function POST(req: Request) {
@@ -33,8 +34,10 @@ export async function POST(req: Request) {
 
   const isSuccess = statusStr === 'success' || resultCode === 0;
 
-  // Room booking callback (AB-...)
-  if (externalRef.startsWith('AB-')) {
+  const db = getAdminClient();
+  // Room booking callback: the reference is a booking reference.
+  const { data: isBooking } = await db.from('wedding_bookings').select('id').eq('reference', externalRef).maybeSingle();
+  if (isBooking) {
     await applyPayHeroBookingResult(externalRef, {
       success: isSuccess,
       amount: Number.isFinite(amount) ? amount : 0,
@@ -44,8 +47,7 @@ export async function POST(req: Request) {
     return Response.json({ status: 'success', received: true });
   }
 
-  // Wedding gift callback (GF-... / GIFT-...)
-  const db = getAdminClient();
+  // Otherwise a wedding gift.
   if (isSuccess) {
     await db
       .from('wedding_gifts')

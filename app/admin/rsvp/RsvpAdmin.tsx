@@ -6,7 +6,9 @@ import type { ResponseRecord } from '@/lib/rsvp/store';
 import type { RsvpMode } from '@/lib/rsvp/config';
 import { GenerateInvitation, InvitationPanel, InviteCompanion } from './AdminInvite';
 
-type Props = { records: ResponseRecord[]; mode: RsvpMode; open: boolean; closesAt: number };
+export type LinkedBooking = { reference: string; status: string; roomName: string; rooms: number; total: number; note: string | null; noRoom: boolean };
+type Props = { records: ResponseRecord[]; linked: Record<string, LinkedBooking>; mode: RsvpMode; open: boolean; closesAt: number };
+const bookingPill: Record<string, string> = { paid: 'accepted', pending: 'pending', review: 'sent', failed: 'declined', cancelled: 'revoked' };
 
 const fmtDateTime = (iso: string) => new Date(iso).toLocaleString('en-GB', { timeZone: 'Africa/Nairobi', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const fmtDay = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -20,7 +22,7 @@ function matches(r: ResponseRecord, q: string) {
   return hay.includes(needle) || (digits.length >= 4 && r.whatsapp.replace(/\D/g, '').includes(digits));
 }
 
-export default function RsvpAdmin({ records, mode, open, closesAt }: Props) {
+export default function RsvpAdmin({ records, linked, mode, open, closesAt }: Props) {
   const router = useRouter();
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
@@ -28,6 +30,26 @@ export default function RsvpAdmin({ records, mode, open, closesAt }: Props) {
   const [inviteFor, setInviteFor] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [converted, setConverted] = useState<{ id: string; payUrl: string; waLink: string; emailed: boolean } | null>(null);
+
+  async function convert(responseId: string) {
+    if (!confirm('Create an unpaid booking from this legacy request, hold the rooms for 30 minutes, and get a payment link to send the guest? The old request is left as it is.')) return;
+    setBusy(responseId + 'conv');
+    setMsg(null);
+    try {
+      const res = await fetch('/api/admin/rsvp/convert-stay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ responseId }) });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        setConverted({ id: responseId, payUrl: data.payUrl, waLink: data.waLink, emailed: !!data.emailed });
+        setMsg({ ok: true, text: `Booking ${data.reference} created.${data.emailed ? ' The payment link was emailed to the guest.' : ' Email is not configured, so send the link on WhatsApp below.'}` });
+        router.refresh();
+      } else setMsg({ ok: false, text: data.error || 'Could not convert the request.' });
+    } catch {
+      setMsg({ ok: false, text: 'Could not reach the server.' });
+    } finally {
+      setBusy('');
+    }
+  }
 
   const shown = useMemo(
     () =>
@@ -152,8 +174,14 @@ export default function RsvpAdmin({ records, mode, open, closesAt }: Props) {
                     <td><span className={`pill ${r.attending ? 'accepted' : 'declined'}`}>{r.attending ? 'Attending' : 'Declined'}</span></td>
                     <td>{r.attending ? <>{r.adults + r.children}<br /><small>{r.adults}A{r.children ? ` · ${r.children}C` : ''}</small></> : '—'}</td>
                     <td>
-                      {r.stay ? (
+                      {linked[r.id] ? (
                         <>
+                          {linked[r.id].roomName} × {linked[r.id].rooms}<br />
+                          <span className={`pill ${bookingPill[linked[r.id].status] ?? ''}`}>{linked[r.id].noRoom ? 'paid: no room' : linked[r.id].status}</span> <small>KES {linked[r.id].total.toLocaleString('en-KE')}</small>
+                        </>
+                      ) : r.stay ? (
+                        <>
+                          <small>Legacy request</small><br />
                           {r.stay.roomName} × {r.stay.units}<br />
                           <span className={`pill ${stayPill[r.stay.status]}`}>{r.stay.status}</span> <small>KES {r.stay.estimatedAmount.toLocaleString('en-KE')}</small>
                         </>
@@ -193,8 +221,16 @@ export default function RsvpAdmin({ records, mode, open, closesAt }: Props) {
                           </div>
                           <div>
                             <h3>Accommodation</h3>
+                            {linked[r.id] && (
+                              <div>
+                                <p><b>Room booking {linked[r.id].reference}</b>: {linked[r.id].roomName} × {linked[r.id].rooms} · KES {linked[r.id].total.toLocaleString('en-KE')} <span className={`pill ${bookingPill[linked[r.id].status] ?? ''}`}>{linked[r.id].status}</span></p>
+                                {linked[r.id].noRoom && <p className="form-error"><b>Paid — no room, refund or reassign.</b> The guest paid after the room hold expired and the units were gone.</p>}
+                                {linked[r.id].note && !linked[r.id].noRoom && <p><small className="warn">{linked[r.id].note}</small></p>}
+                              </div>
+                            )}
                             {r.stay ? (
                               <>
+                                <p><b>Legacy request</b> (old RSVP form, left untouched)</p>
                                 <p>{r.stay.roomName} × {r.stay.units} · {fmtDay(r.stay.checkIn)} → {fmtDay(r.stay.checkOut)}</p>
                                 <p><b>{r.stay.occupantsCount}</b> staying: {r.stay.occupantNames.join(', ')}</p>
                                 <p>Estimated KES {r.stay.estimatedAmount.toLocaleString('en-KE')} <small>(KES {r.stay.unitPrice.toLocaleString('en-KE')} per unit per night)</small></p>
@@ -206,8 +242,19 @@ export default function RsvpAdmin({ records, mode, open, closesAt }: Props) {
                                     </button>
                                   ))}
                                 </div>
+                                {!linked[r.id] && (
+                                  <p>
+                                    <button className="btn solid" disabled={busy === r.id + 'conv'} onClick={() => convert(r.id)}>{busy === r.id + 'conv' ? 'Creating…' : 'Convert to booking & send payment link'}</button>
+                                  </p>
+                                )}
+                                {converted?.id === r.id && (
+                                  <p>
+                                    <a className="btn" href={converted.waLink} target="_blank" rel="noopener noreferrer">Send link on WhatsApp</a>{' '}
+                                    <small>{converted.payUrl}</small>
+                                  </p>
+                                )}
                               </>
-                            ) : <p className="hint">No accommodation requested.</p>}
+                            ) : !linked[r.id] ? <p className="hint">No accommodation requested.</p> : null}
                             {r.attending && (
                               <p>
                                 <button className="btn" disabled={busy === r.id + 'mail'} onClick={() => call('/api/admin/rsvp/resend', { responseId: r.id }, `Invitation link emailed to ${r.email}.`, r.id + 'mail')}>

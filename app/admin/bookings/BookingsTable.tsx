@@ -4,10 +4,12 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { BookingRow } from '@/lib/bookings';
 
+const NO_ROOM = 'Paid — no room';
+
 const pillClass: Record<string, string> = { paid: 'accepted', pending: 'pending', review: 'sent', failed: 'declined', cancelled: 'revoked' };
 const fmtDate = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-export default function BookingsTable({ bookings }: { bookings: BookingRow[] }) {
+export default function BookingsTable({ bookings, rsvps }: { bookings: BookingRow[]; rsvps: Record<string, { reference: string; name: string }> }) {
   const router = useRouter();
   const [filter, setFilter] = useState<string>('all');
   const [busy, setBusy] = useState<string | null>(null);
@@ -39,10 +41,10 @@ export default function BookingsTable({ bookings }: { bookings: BookingRow[] }) 
       </div>
       <table>
         <thead>
-          <tr><th>Booked</th><th>Guest</th><th>Contact</th><th>Room</th><th>Dates</th><th>Guests</th><th>Total</th><th>Status</th><th></th></tr>
+          <tr><th>Booked</th><th>Guest</th><th>Contact</th><th>Room</th><th>Dates</th><th>Guests</th><th>RSVP</th><th>Total</th><th>Status</th><th></th></tr>
         </thead>
         <tbody>
-          {shown.length === 0 && <tr><td colSpan={9} className="hint">No bookings yet.</td></tr>}
+          {shown.length === 0 && <tr><td colSpan={10} className="hint">No bookings yet.</td></tr>}
           {shown.map((b) => (
             <tr key={b.id}>
               <td>{new Date(b.created_at).toLocaleString('en-GB', { timeZone: 'Africa/Nairobi', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}<br /><small>{b.reference}</small></td>
@@ -51,9 +53,12 @@ export default function BookingsTable({ bookings }: { bookings: BookingRow[] }) 
               <td>{b.hotel_name}<br />{b.room_name} × {b.rooms}</td>
               <td>{fmtDate(b.check_in)} → {fmtDate(b.check_out)}<br /><small>{b.nights} night{b.nights === 1 ? '' : 's'}</small></td>
               <td>{b.guests}</td>
+              <td>{b.response_id && rsvps[b.response_id] ? <><b>{rsvps[b.response_id].reference}</b><br /><small>{rsvps[b.response_id].name}</small></> : <small>Booked on /stay</small>}</td>
               <td>{b.currency} {b.total.toLocaleString('en-KE')}</td>
               <td>
-                <span className={`pill ${pillClass[b.status] ?? ''}`}>{b.status}</span>
+                <span className={`pill ${pillClass[b.status] ?? ''}`}>{b.status === 'review' && b.payment_note?.startsWith(NO_ROOM) ? 'paid: no room' : b.status}</span>
+                {b.status === 'review' && b.payment_note?.startsWith(NO_ROOM) && <><br /><b className="warn">Paid — no room, refund or reassign</b></>}
+                {b.payhero_receipt && <><br /><small>M-Pesa {b.payhero_receipt}</small></>}
                 {b.payment_note && <><br /><small className="warn">{b.payment_note}</small></>}
               </td>
               <td className="actions">

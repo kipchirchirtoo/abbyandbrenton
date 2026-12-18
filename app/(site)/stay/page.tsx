@@ -50,10 +50,6 @@ export default async function Stay() {
           hotels={hotels}
           paymentReady={payheroConfigured()}
           preview={bookingPreview() && hotels.some((h) => h.rooms.some((r) => r.sample))}
-          minDate={stay.minDate}
-          maxDate={stay.maxDate}
-          defaultCheckIn={stay.defaultCheckIn}
-          defaultCheckOut={stay.defaultCheckOut}
           defaultName={access.guest?.name ?? ''}
         />
       </section>

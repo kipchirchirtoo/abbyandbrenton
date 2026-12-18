@@ -1,5 +1,5 @@
 import { getAdminClient } from '@/lib/supabase/admin';
-import { applyPayHeroBookingResult, type BookingRow } from '@/lib/bookings';
+import { applyPayHeroBookingResult, isNoRoom, type BookingRow } from '@/lib/bookings';
 import { payheroConfigured, verifyPayHeroTransaction } from '@/lib/payhero';
 
 export const dynamic = 'force-dynamic';
@@ -37,5 +37,9 @@ export async function GET(req: Request) {
     hotelName: booking.hotel_name,
     roomName: booking.room_name,
     paymentNote: booking.payment_note,
+    noRoom: isNoRoom(booking),
+    nights: booking.nights,
+    units: booking.rooms,
+    configured: payheroConfigured(),
   });
 }

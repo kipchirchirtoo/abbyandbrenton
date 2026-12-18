@@ -7,21 +7,18 @@ import 'server-only';
 
 const PAYHERO_API = 'https://backend.payhero.co.ke/api/v2';
 
-// PayHero credentials (env vars take precedence; fallback keeps live deployment working)
-const FALLBACK_BASIC_AUTH =
-  'Basic RVVZZkJob09mb0gwT1ZKQ0pXcGE6VXlNUHNBekVoVWtoOE9oY3d6M1g2aVk1Ym9qOThGa29OcEdNelRwQQ==';
-const FALLBACK_CHANNEL_ID = 16023; // Paybill 862862 (BRENTON KIPRUTO)
-
+// PayHero credentials come ONLY from the environment (PAYHERO_BASIC_AUTH and PAYHERO_CHANNEL_ID, in Production and
+// Preview on Vercel). There is deliberately no fallback in code: when they are missing, payments are reported as
+// unavailable rather than silently using some other login.
 export function getPayHeroAuth(): string {
-  const custom = process.env.PAYHERO_BASIC_AUTH;
-  if (custom) {
-    return custom.startsWith('Basic ') ? custom : `Basic ${custom}`;
-  }
-  return FALLBACK_BASIC_AUTH;
+  const custom = (process.env.PAYHERO_BASIC_AUTH || '').trim();
+  if (!custom) return '';
+  return custom.startsWith('Basic ') ? custom : `Basic ${custom}`;
 }
 
 export function getPayHeroChannelId(): number {
-  return Number(process.env.PAYHERO_CHANNEL_ID) || FALLBACK_CHANNEL_ID;
+  const n = Number(process.env.PAYHERO_CHANNEL_ID);
+  return Number.isInteger(n) && n > 0 ? n : 0;
 }
 
 export function payheroConfigured(): boolean {
@@ -78,6 +75,7 @@ export async function initiatePayHeroStk({
   callbackUrl?: string;
   req?: Request;
 }): Promise<PayHeroInitiateResult> {
+  if (!payheroConfigured()) return { success: false, status: 'failed', reference, message: 'Payments are unavailable right now.' };
   const auth = getPayHeroAuth();
   const channelId = getPayHeroChannelId();
   const cleanPhone = normalizeKenyanPhone(phone);
@@ -148,6 +146,7 @@ export async function verifyPayHeroTransaction(reference: string): Promise<{
   receipt?: string;
   amount?: number;
 } | null> {
+  if (!payheroConfigured()) return null;
   const auth = getPayHeroAuth();
   try {
     const res = await fetch(`${PAYHERO_API}/transactions?per=25`, {

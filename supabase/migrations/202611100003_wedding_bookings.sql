@@ -1,8 +1,8 @@
--- Room bookings paid through Paystack. Written/read only by trusted server code.
+-- Room bookings paid with PayHero M-Pesa. Written/read only by trusted server code.
 
 create table if not exists public.wedding_bookings (
   id uuid primary key default gen_random_uuid(),
-  reference text not null unique,            -- also the Paystack transaction reference
+  reference text not null unique,            -- also the PayHero external_reference
   guest_id uuid references public.wedding_guests(id) on delete set null,
   full_name text not null,
   email text not null,
@@ -23,7 +23,7 @@ create table if not exists public.wedding_bookings (
   status text not null default 'pending'
     check (status in ('pending', 'paid', 'failed', 'cancelled', 'review')),
   payment_note text,                         -- e.g. why a payment needs review
-  paystack_id text,
+  payhero_receipt text,
   paid_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),

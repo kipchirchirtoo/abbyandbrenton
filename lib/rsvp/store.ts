@@ -2,9 +2,8 @@ import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { generateInvitationToken, hashInvitationToken, isWellFormedToken } from '@/lib/invitations/tokens';
-import { estimateStay, nightsBetween, type RsvpSubmission } from '@/lib/rsvp/validation';
+import type { RsvpSubmission } from '@/lib/rsvp/validation';
 import { isWellFormedQr } from '@/lib/rsvp/qr';
-import { roomsLeft } from '@/lib/bookings';
 
 export type RsvpErrorCode = 'closed' | 'duplicate_email' | 'duplicate_submission' | 'stay_unavailable' | 'unavailable';
 export class RsvpError extends Error {
@@ -133,28 +132,7 @@ const newReference = () => {
  * Returns the secret link token ONCE: only its hash is stored.
  */
 export async function createRsvp(sub: RsvpSubmission, opts: { guestId?: string | null }) {
-  let stayPayload: Record<string, unknown> | null = null;
-  if (sub.stay) {
-    const est = estimateStay(sub.stay.roomType, sub.stay.units, nightsBetween(sub.stay.checkIn, sub.stay.checkOut));
-    if (!est) throw new RsvpError('unavailable', 'Unknown accommodation type.');
-    const left = (await roomsLeft(sub.stay.roomType, { fresh: true }).catch(() => ({} as Record<string, number>)))[sub.stay.roomType];
-    if (left !== undefined && left < sub.stay.units) {
-      throw new RsvpError('stay_unavailable', left === 0 ? `Sorry, ${est.name} is fully reserved.` : `Only ${left} ${est.name} unit${left === 1 ? ' is' : 's are'} left. Please request fewer units.`);
-    }
-    stayPayload = {
-      room_type: sub.stay.roomType,
-      room_name: est.name,
-      units: sub.stay.units,
-      check_in: sub.stay.checkIn,
-      check_out: sub.stay.checkOut,
-      occupants_count: sub.stay.occupantCount,
-      occupant_names: sub.stay.occupantNames,
-      special_requests: sub.stay.requests,
-      unit_price: est.unitPrice,
-      estimated_amount: est.amount, // price × units × nights
-    };
-  }
-
+  // Accommodation is booked separately through the shared booking engine (lib/bookings.ts), never stored here.
   const db = getAdminClient();
   for (let attempt = 0; attempt < 4; attempt++) {
     const { token, tokenHash } = generateInvitationToken();
@@ -178,7 +156,7 @@ export async function createRsvp(sub: RsvpSubmission, opts: { guestId?: string |
         special_requests: sub.specialRequests,
         message: sub.message,
         guests: sub.guests.map((g) => ({ full_name: g.fullName, category: g.category, dietary: g.dietary, email: g.email, whatsapp: g.whatsapp })),
-        stay: stayPayload,
+        stay: null,
       },
     });
     if (!error) {

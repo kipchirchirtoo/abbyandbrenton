@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { stay } from '@/lib/content';
 import { COUNTRY_CODES, MAX_PARTY, RSVP_DEADLINE_LABEL } from '@/lib/rsvp/config';
-import { estimateStay, nightsBetween, normalizePhone, parseSubmission, stayRooms } from '@/lib/rsvp/validation';
+import { normalizePhone, parseSubmission } from '@/lib/rsvp/validation';
+import { PARTY_RULE } from '@/lib/booking-rules';
+import BookingFields, { useBookingForm, type RoomOption } from '@/components/booking/BookingFields';
+import PaymentPanel from '@/components/booking/PaymentPanel';
 import type { SubmitResult } from '@/lib/rsvp/types';
 import type { GuestInfo } from '@/lib/types';
 import InvitationCard from './InvitationCard';
@@ -13,16 +16,16 @@ const joinPhone = (code: string, phone: string) => {
   const digits = phone.replace(/[^\d+]/g, '');
   return code ? code + digits.replace(/^\+/, '').replace(/^0+/, '') : digits;
 };
-type Props = { guest: GuestInfo | null };
-
-const addDays = (iso: string, n: number) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);
-const kes = (n: number) => `KES ${n.toLocaleString('en-KE')}`;
+type Props = { guest: GuestInfo | null; stayRooms: RoomOption[]; paymentReady: boolean };
+type BookingState =
+  | { kind: 'paying'; reference: string; total: number; phone: string; start: 'waiting' | 'failed'; note?: string; ready: boolean }
+  | { kind: 'failed'; error: string }
+  | { kind: 'none' };
 let counter = 0;
 const nextKey = () => `g${++counter}`;
 
-export default function RsvpForm({ guest }: Props) {
+export default function RsvpForm({ guest, stayRooms, paymentReady }: Props) {
   const maxParty = Math.min(MAX_PARTY, guest?.guestLimit ?? MAX_PARTY);
-  const rooms = useMemo(() => stayRooms(), []);
 
   // Idempotency key: a double click or a retry can never create two RSVPs.
   const idem = useRef('');
@@ -42,13 +45,10 @@ export default function RsvpForm({ guest }: Props) {
   const [message, setMessage] = useState('');
 
   const [needStay, setNeedStay] = useState<'yes' | 'no' | ''>('');
-  const [roomType, setRoomType] = useState(rooms[0]?.id ?? '');
-  const [units, setUnits] = useState(1);
-  const [checkIn, setCheckIn] = useState(stay.defaultCheckIn);
-  const [checkOut, setCheckOut] = useState(stay.defaultCheckOut);
-  const [occupantCount, setOccupantCount] = useState(1);
-  const [occupants, setOccupants] = useState<string[]>(['']);
-  const [stayRequests, setStayRequests] = useState('');
+  const bf = useBookingForm({ rooms: stayRooms });
+  const [party_, setPartyBooked] = useState<{ bookerFirstName: string; roomName: string } | null>(null);
+  const [separate, setSeparate] = useState(false);
+  const [booking, setBooking] = useState<BookingState>({ kind: 'none' });
 
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -60,9 +60,6 @@ export default function RsvpForm({ guest }: Props) {
   const total = 1 + party.length;
   const adults = 1 + party.filter((g) => g.category === 'adult').length;
   const children = party.filter((g) => g.category === 'child').length;
-  const stayNights = nightsBetween(checkIn, checkOut);
-  const maxStayNights = 7;
-  const estimate = needStay === 'yes' ? estimateStay(roomType, units, nightsBetween(checkIn, checkOut)) : null;
 
   const whatsapp = useMemo(() => {
     const digits = phone.replace(/[^\d+]/g, '');
@@ -80,17 +77,29 @@ export default function RsvpForm({ guest }: Props) {
   function chooseStay(v: 'yes' | 'no') {
     setNeedStay(v);
     if (v === 'yes') {
-      // Start from the people already listed: fewer things to type.
-      const names = [fullName, ...party.map((g) => g.fullName)];
-      setOccupantCount(names.length);
-      setOccupants(names);
+      // Start from what is already typed: fewer things to type. The main guest books for the whole party.
+      const names = [fullName, ...party.map((g) => g.fullName)].map((n) => n.trim()).filter(Boolean);
+      bf.setOccupants(names.join(', '));
+      bf.setGuests(Math.max(1, names.length || total));
+      if (!bf.mpesa && whatsapp.startsWith('+254')) bf.setMpesa('0' + whatsapp.slice(4));
     }
   }
-  function setOccupantTotal(n: number) {
-    const count = Math.max(1, Math.min(40, Math.floor(n) || 1));
-    setOccupantCount(count);
-    setOccupants((o) => Array.from({ length: count }, (_, i) => o[i] ?? ''));
-  }
+
+  // Party rule: if this email was listed as a companion and the main guest already booked, say so instead of double booking.
+  useEffect(() => {
+    setPartyBooked(null);
+    setSeparate(false);
+    if (needStay !== 'yes' || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return;
+    const t = setTimeout(() => {
+      fetch(`/api/bookings/party-check?email=${encodeURIComponent(email.trim().toLowerCase())}`, { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d) => setPartyBooked(d?.party ?? null))
+        .catch(() => {});
+    }, 500);
+    return () => clearTimeout(t);
+  }, [needStay, email]);
+  const partyHold = needStay === 'yes' && !!party_ && !separate;
+  const bookRoom = attending === 'yes' && needStay === 'yes' && !partyHold;
 
   function buildPayload() {
     return {
@@ -104,10 +113,6 @@ export default function RsvpForm({ guest }: Props) {
       accessibility,
       specialRequests,
       message,
-      stay:
-        attending === 'yes' && needStay === 'yes'
-          ? { roomType, units, checkIn, checkOut, occupantCount, occupantNames: occupants, requests: stayRequests }
-          : null,
       website: '',
     };
   }
@@ -121,6 +126,35 @@ export default function RsvpForm({ guest }: Props) {
       (el as HTMLElement | null)?.focus?.({ preventScroll: true });
     });
   }
+
+  async function bookRoomFor(viewToken: string, mail: string) {
+    try {
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...bf.payload(), fullName, email: mail, phone: bf.mpesa, viewToken, separate }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok && data.reference) {
+        setBooking({ kind: 'paying', reference: data.reference, total: Number(data.total || bf.total), phone: bf.mpesa, start: 'waiting', ready: true });
+      } else if (data.retry && data.reference) {
+        setBooking({ kind: 'paying', reference: data.reference, total: Number(data.total || bf.total), phone: bf.mpesa, start: 'failed', note: data.error, ready: data.code !== 'payments_unavailable' });
+      } else if (data.code === 'already_booked') {
+        setBooking({ kind: 'none' });
+      } else {
+        setBooking({ kind: 'failed', error: data.error || 'We could not start the room booking.' });
+      }
+    } catch {
+      setBooking({ kind: 'failed', error: 'Connection problem while starting the room booking.' });
+    }
+  }
+  const retryBooking = () => {
+    const viewToken = result?.viewUrl?.split('/invitation/')[1];
+    if (viewToken && result) {
+      setBooking({ kind: 'none' });
+      void bookRoomFor(viewToken, result.email);
+    }
+  };
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -139,6 +173,14 @@ export default function RsvpForm({ guest }: Props) {
       focusField('needStay');
       return;
     }
+    if (bookRoom) {
+      const bad = bf.problem({ needIdentity: false });
+      if (bad) {
+        setError(bad);
+        document.getElementById('f-needStay')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+    }
     const payload = buildPayload();
     const checked = parseSubmission(payload, maxParty);
     if (!checked.ok) {
@@ -154,6 +196,9 @@ export default function RsvpForm({ guest }: Props) {
       if (res.ok && data.ok) {
         setResult({ ...(data as SubmitResult), email: checked.value.email });
         window.scrollTo({ top: 0, behavior: 'smooth' });
+        // The RSVP is saved. Now book the room (if wanted). A booking problem never undoes the RSVP.
+        const viewToken = (data as SubmitResult).viewUrl?.split('/invitation/')[1];
+        if (bookRoom && viewToken) void bookRoomFor(viewToken, checked.value.email);
         return;
       }
       if (data.closed) {
@@ -179,7 +224,29 @@ export default function RsvpForm({ guest }: Props) {
     );
   }
 
-  if (result) return <Success result={result} />;
+  if (result) {
+    return (
+      <>
+        <Success result={result} />
+        {booking.kind !== 'none' && (
+          <div className="rsvp booking-form" style={{ marginTop: 24 }}>
+            <p className="notice ok"><b>RSVP confirmed.</b> Your room is not booked until the M-Pesa payment completes.</p>
+            {booking.kind === 'paying' ? (
+              <PaymentPanel reference={booking.reference} total={booking.total} phone={booking.phone} label={`${bf.chosen?.name ?? 'Room'} × ${bf.units}`} start={booking.start} note={booking.note} paymentReady={booking.ready && paymentReady} />
+            ) : (
+              <>
+                <p className="form-error" role="alert">{booking.error}</p>
+                <div className="btn-row">
+                  <button type="button" className="btn solid" onClick={retryBooking}>Try the room booking again</button>
+                  <a className="btn" href="/stay">Book on the Stay page</a>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </>
+    );
+  }
 
   const invalid = (f: string) => (errorField === f ? ' invalid' : '');
 
@@ -235,7 +302,7 @@ export default function RsvpForm({ guest }: Props) {
           {/* ---------- 3. the party ---------- */}
           <fieldset className="rf-section">
             <legend>Your party</legend>
-            <p className="rf-hint">You count as the first guest. Add everyone coming with you. Adults reply for themselves, so please give each adult’s own email and WhatsApp number: we will send them their own invitation (with their own QR code), and they can book their own room. Children only need a name.</p>
+            <p className="rf-hint">You count as the first guest. Add everyone coming with you. Adults reply for themselves, so please give each adult’s own email and WhatsApp number: we will send them their own invitation (with their own QR code). {PARTY_RULE} Children only need a name.</p>
             <ul className="party">
               <li className="party-row primary">
                 <span className="party-num">1</span>
@@ -296,53 +363,18 @@ export default function RsvpForm({ guest }: Props) {
 
             {needStay === 'yes' && (
               <div className="stay-box">
-                <label htmlFor="f-stay-roomType">Accommodation type</label>
-                <select id="f-stay-roomType" className={invalid('stay-roomType')} value={roomType} onChange={(e) => setRoomType(e.target.value)}>
-                  {rooms.map((r) => <option key={r.id} value={r.id}>{r.name} · {kes(r.price)}</option>)}
-                </select>
-
-                <div className="rf-two">
-                  <div>
-                    <label htmlFor="f-stay-units">Number of units</label>
-                    <input id="f-stay-units" className={invalid('stay-units')} type="number" min={1} max={10} value={units} onChange={(e) => setUnits(Math.max(1, Math.min(10, Number(e.target.value) || 1)))} />
+                {partyHold ? (
+                  <div className="notice" role="status">
+                    <p><b>Already booked for your party by {party_!.bookerFirstName}</b> ({party_!.roomName}). You don’t need to book again.</p>
+                    <button type="button" className="linklike" onClick={() => setSeparate(true)}>Book a separate room instead</button>
                   </div>
-                  <div>
-                    <label htmlFor="f-stay-occupantCount">People staying</label>
-                    <input id="f-stay-occupantCount" className={invalid('stay-occupantCount')} type="number" min={1} max={40} value={occupantCount} onChange={(e) => setOccupantTotal(Number(e.target.value))} />
-                  </div>
-                </div>
-
-                <div className="rf-three">
-                  <div>
-                    <label htmlFor="f-stay-checkIn">Check-in</label>
-                    <input id="f-stay-checkIn" className={invalid('stay-checkIn')} type="date" min={stay.minDate} max={addDays(stay.maxDate, -7)} value={checkIn} onChange={(e) => { const v = e.target.value; setCheckIn(v); if (v) setCheckOut(addDays(v, Math.max(1, stayNights))); }} />
-                  </div>
-                  <div>
-                    <label htmlFor="f-stay-nights">Number of nights</label>
-                    <select id="f-stay-nights" value={Math.min(Math.max(stayNights, 1), maxStayNights)} onChange={(e) => setCheckOut(addDays(checkIn, Number(e.target.value)))}>
-                      {Array.from({ length: maxStayNights }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} night{n === 1 ? '' : 's'}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="f-stay-checkOut">Check-out</label>
-                    <input id="f-stay-checkOut" className={invalid('stay-checkOut')} type="date" min={checkIn || stay.minDate} max={stay.maxDate} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
-                  </div>
-                </div>
-
-                <label>Who will stay (full names)</label>
-                {occupants.map((n, i) => (
-                  <input key={i} id={`f-stay-occupant-${i}`} className={invalid(`stay-occupant-${i}`)} placeholder={`Occupant ${i + 1} full name`} aria-label={`Occupant ${i + 1} full name`} value={n} maxLength={100} onChange={(e) => setOccupants((o) => o.map((x, j) => (j === i ? e.target.value : x)))} />
-                ))}
-
-                <label htmlFor="f-stay-requests">Special accommodation requests (optional)</label>
-                <textarea id="f-stay-requests" rows={2} maxLength={500} value={stayRequests} onChange={(e) => setStayRequests(e.target.value)} placeholder="Ground floor, extra bed, early check-in…" />
-
-                {estimate && (
-                  <div className="stay-estimate" aria-live="polite">
-                    <span>{kes(estimate.unitPrice)} × {units} unit{units === 1 ? '' : 's'} × {estimate.nights} night{estimate.nights === 1 ? '' : 's'}</span>
-                    <b>{kes(estimate.amount)}</b>
-                    <small>Estimated total. The price is per unit, per night. Your request is pending until the couple confirm it.</small>
-                  </div>
+                ) : (
+                  <>
+                    <p className="rf-hint">{PARTY_RULE}</p>
+                    {!paymentReady && <p className="notice" role="alert">Payments unavailable right now: you can still send your RSVP, but a room cannot be booked online until payments are back.</p>}
+                    <BookingFields f={bf} rooms={stayRooms} picker identity={false} idPrefix="rsvp-stay" />
+                    <p className="rf-hint">Your room is held while you pay and confirmed once the M-Pesa payment completes. You pay right after sending your RSVP.</p>
+                  </>
                 )}
               </div>
             )}
@@ -379,7 +411,7 @@ export default function RsvpForm({ guest }: Props) {
       )}
 
       <button className="btn solid rf-submit" type="submit" disabled={sending || attending === ''}>
-        {sending ? 'Sending…' : attending === 'no' ? 'Send my reply' : 'Confirm my RSVP'}
+        {sending ? 'Sending…' : attending === 'no' ? 'Send my reply' : bookRoom ? 'Confirm RSVP & pay for my room' : 'Confirm my RSVP'}
       </button>
       <p className="rf-hint center">Please reply by {RSVP_DEADLINE_LABEL}. Your details are used only to organise the wedding.</p>
     </form>

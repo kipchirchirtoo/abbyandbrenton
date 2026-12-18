@@ -28,7 +28,7 @@ export type RsvpSubmission = {
   accessibility: string;
   specialRequests: string;
   message: string;
-  stay: StayInput | null;
+  stay: null; // accommodation is booked through the shared booking engine, not the RSVP
 };
 
 export type StayRoomOption = { id: string; name: string; price: number };
@@ -130,30 +130,7 @@ export function parseSubmission(body: unknown, maxParty = MAX_PARTY): ParseResul
   const adults = 1 + guests.filter((g) => g.category === 'adult').length;
   const children = guests.filter((g) => g.category === 'child').length;
 
-  let stayInput: StayInput | null = null;
-  const s = b.stay as Record<string, unknown> | null | undefined;
-  if (s && typeof s === 'object') {
-    const room = stayRooms().find((r) => r.id === clean(s.roomType, 40));
-    if (!room) return fail('Please choose an accommodation type.', 'stay-roomType');
-    const units = Number(s.units);
-    if (!Number.isInteger(units) || units < 1 || units > 10) return fail('Please enter how many units you need (1 to 10).', 'stay-units');
-    const checkIn = clean(s.checkIn, 10);
-    const checkOut = clean(s.checkOut, 10);
-    if (!isoDate(checkIn) || !isoDate(checkOut)) return fail('Please choose your check-in and check-out dates.', 'stay-checkIn');
-    if (checkIn < stay.minDate || checkOut > stay.maxDate) return fail('Those dates are outside the accommodation window for this wedding.', 'stay-checkIn');
-    if (checkOut <= checkIn) return fail('Check-out must be after check-in.', 'stay-checkOut');
-    if (nightsBetween(checkIn, checkOut) > 7) return fail('You can request up to 7 nights.', 'stay-checkOut');
-    const occupantCount = Number(s.occupantCount);
-    if (!Number.isInteger(occupantCount) || occupantCount < 1 || occupantCount > 40) return fail('Please enter the number of people who will stay.', 'stay-occupantCount');
-    const names = (Array.isArray(s.occupantNames) ? s.occupantNames : []).map((n) => clean(n, 100));
-    if (names.length !== occupantCount) return fail('Please give the full name of every person who will stay.', 'stay-occupants');
-    for (let i = 0; i < names.length; i++) {
-      if (!isFullName(names[i])) return fail(`Please enter the full name of occupant ${i + 1} (first and last name).`, `stay-occupant-${i}`);
-    }
-    stayInput = { roomType: room.id, units, checkIn, checkOut, occupantCount, occupantNames: names, requests: cleanMultiline(s.requests, 500) };
-  }
-
-  return { ok: true, value: { ...base, attending: true, guests, adults, children, stay: stayInput } };
+  return { ok: true, value: { ...base, attending: true, guests, adults, children, stay: null } };
 }
 
 /** Whole nights between two ISO dates (YYYY-MM-DD); 0 if invalid or not after check-in. */
