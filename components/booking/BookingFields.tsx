@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { gift } from '@/lib/content';
 import { DATES, MAX_NIGHTS, addDays, dateError, guestsError, kes, maxUnits, mpesaNumber, nightsBetween } from '@/lib/booking-rules';
 
@@ -17,7 +17,16 @@ export function useBookingForm({ rooms, name = '', email = '', phone = '', notes
   const [guests, setGuests] = useState(g0);
   const [fullName, setFullName] = useState(name);
   const [mail, setMail] = useState(email);
-  const [mpesa, setMpesa] = useState(phone);
+  const [mpesa, setMpesaRaw] = useState(phone);
+  const touched = useRef(false);
+  /** Typing in the field marks it as the guest's own; the automatic prefill then stops overwriting it. */
+  const setMpesa = (v: string) => {
+    touched.current = true;
+    setMpesaRaw(v);
+  };
+  const prefillMpesa = (v: string) => {
+    if (!touched.current) setMpesaRaw(v);
+  };
   const [occupants, setOccupants] = useState(notes);
 
   const chosen = rooms.find((r) => `${r.hotelId}|${r.roomId}` === sel) ?? null;
@@ -56,7 +65,7 @@ export function useBookingForm({ rooms, name = '', email = '', phone = '', notes
     phone: mpesa,
     notes: occupants,
   });
-  return { sel, setSel, checkIn, checkOut, setCheckOut, pickCheckIn, units: count, setUnits, cap, guests, setGuests, fullName, setFullName, mail, setMail, mpesa, setMpesa, occupants, setOccupants, chosen, nights, total, problem, payload };
+  return { sel, setSel, checkIn, checkOut, setCheckOut, pickCheckIn, units: count, setUnits, cap, guests, setGuests, fullName, setFullName, mail, setMail, mpesa, setMpesa, prefillMpesa, occupants, setOccupants, chosen, nights, total, problem, payload };
 }
 export type BookingForm = ReturnType<typeof useBookingForm>;
 

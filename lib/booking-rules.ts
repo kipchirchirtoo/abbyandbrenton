@@ -46,3 +46,11 @@ export function mpesaNumber(input: string): string {
 /** The ONE sentence used everywhere about who books and when a room is confirmed. */
 export const PARTY_RULE = 'One person books the rooms for the whole party and names everyone staying. A room is confirmed once the M-Pesa payment completes.';
 export const CONFIRM_RULE = 'Your room is confirmed once your M-Pesa payment completes.';
+
+/** Prefill for the M-Pesa field from an E.164 WhatsApp number: "07XX XXX XXX" for a Kenyan mobile, otherwise empty. */
+export function mpesaPrefill(whatsappE164: string): string {
+  const raw = whatsappE164.replace(/[\s\-()]/g, '');
+  if (!/^\+254[17]\d{8}$/.test(raw)) return '';
+  const n = '0' + raw.slice(4);
+  return `${n.slice(0, 4)} ${n.slice(4, 7)} ${n.slice(7)}`;
+}

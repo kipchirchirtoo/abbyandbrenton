@@ -15,6 +15,9 @@ type Props = {
   note?: string;
   paymentReady?: boolean;
   onBack?: () => void;
+  backLabel?: string;
+  /** When given, a paid / under-review result calls this instead of opening the booking page (used by the RSVP form). */
+  onPaid?: (status: 'paid' | 'review') => void;
 };
 
 /** The one M-Pesa payment panel: waiting for the PIN, paid, failed, timed out, retry on the same booking, payments unavailable. */
@@ -37,7 +40,8 @@ export default function PaymentPanel(p: Props) {
       if (!data) return false;
       if (data.status === 'paid' || data.status === 'review') {
         stop();
-        window.location.href = `/stay/booking/${p.reference}`;
+        if (p.onPaid) p.onPaid(data.status);
+        else window.location.href = `/stay/booking/${p.reference}`;
         return true;
       }
       if (data.status === 'failed' || data.status === 'cancelled') {
@@ -80,7 +84,8 @@ export default function PaymentPanel(p: Props) {
         return;
       }
       if (data.code === 'already_paid') {
-        window.location.href = `/stay/booking/${p.reference}`;
+        if (p.onPaid) p.onPaid(data.status === 'review' ? 'review' : 'paid');
+        else window.location.href = `/stay/booking/${p.reference}`;
         return;
       }
       setMessage(data.error || 'Could not send the M-Pesa prompt. Please try again.');
@@ -145,7 +150,7 @@ export default function PaymentPanel(p: Props) {
           )}
         </>
       )}
-      {p.onBack && <button type="button" className="linklike" onClick={p.onBack}>← Back</button>}
+      {p.onBack && <button type="button" className="linklike" onClick={p.onBack}>{p.backLabel ?? '← Back'}</button>}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { stay } from '@/lib/content';
 import { COUNTRY_CODES, MAX_PARTY, RSVP_DEADLINE_LABEL } from '@/lib/rsvp/config';
 import { normalizePhone, parseSubmission } from '@/lib/rsvp/validation';
-import { PARTY_RULE } from '@/lib/booking-rules';
+import { PARTY_RULE, mpesaPrefill } from '@/lib/booking-rules';
 import BookingFields, { useBookingForm, type RoomOption } from '@/components/booking/BookingFields';
 import PaymentPanel from '@/components/booking/PaymentPanel';
 import type { SubmitResult } from '@/lib/rsvp/types';
@@ -17,10 +17,7 @@ const joinPhone = (code: string, phone: string) => {
   return code ? code + digits.replace(/^\+/, '').replace(/^0+/, '') : digits;
 };
 type Props = { guest: GuestInfo | null; stayRooms: RoomOption[]; paymentReady: boolean };
-type BookingState =
-  | { kind: 'paying'; reference: string; total: number; phone: string; start: 'waiting' | 'failed'; note?: string; ready: boolean }
-  | { kind: 'failed'; error: string }
-  | { kind: 'none' };
+type PayState = { reference: string; total: number; phone: string; start: 'waiting' | 'failed'; note?: string; ready: boolean; sig: string };
 let counter = 0;
 const nextKey = () => `g${++counter}`;
 
@@ -48,7 +45,11 @@ export default function RsvpForm({ guest, stayRooms, paymentReady }: Props) {
   const bf = useBookingForm({ rooms: stayRooms });
   const [party_, setPartyBooked] = useState<{ bookerFirstName: string; roomName: string } | null>(null);
   const [separate, setSeparate] = useState(false);
-  const [booking, setBooking] = useState<BookingState>({ kind: 'none' });
+  // A selected room means: pay first. The RSVP is saved only after the payment succeeds.
+  const [pay, setPay] = useState<PayState | null>(null);
+  const [payOpen, setPayOpen] = useState(false);
+  const [paidRef, setPaidRef] = useState<string | null>(null);
+  const [linkedRef, setLinkedRef] = useState<string | null>(null);
 
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -81,9 +82,14 @@ export default function RsvpForm({ guest, stayRooms, paymentReady }: Props) {
       const names = [fullName, ...party.map((g) => g.fullName)].map((n) => n.trim()).filter(Boolean);
       bf.setOccupants(names.join(', '));
       bf.setGuests(Math.max(1, names.length || total));
-      if (!bf.mpesa && whatsapp.startsWith('+254')) bf.setMpesa('0' + whatsapp.slice(4));
     }
   }
+
+  // Prefill the M-Pesa number from a valid Kenyan WhatsApp number, until the guest types their own.
+  useEffect(() => {
+    if (needStay === 'yes') bf.prefillMpesa(mpesaPrefill(whatsapp));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needStay, whatsapp]);
 
   // Party rule: if this email was listed as a companion and the main guest already booked, say so instead of double booking.
   useEffect(() => {
@@ -127,34 +133,79 @@ export default function RsvpForm({ guest, stayRooms, paymentReady }: Props) {
     });
   }
 
-  async function bookRoomFor(viewToken: string, mail: string) {
+  /** Step 1 when a room is chosen: hold the room and send the M-Pesa prompt. Nothing about the RSVP is saved yet. */
+  async function startPayment() {
+    const sig = JSON.stringify([bf.payload(), email, separate]);
+    if (pay && pay.sig === sig) {
+      setPayOpen(true); // same booking as before: reuse it (retry, no duplicate)
+      return;
+    }
+    setSending(true);
     try {
       const res = await fetch('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...bf.payload(), fullName, email: mail, phone: bf.mpesa, viewToken, separate }),
+        body: JSON.stringify({ ...bf.payload(), fullName, email, phone: bf.mpesa, separate }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok && data.reference) {
-        setBooking({ kind: 'paying', reference: data.reference, total: Number(data.total || bf.total), phone: bf.mpesa, start: 'waiting', ready: true });
+        setPay({ reference: data.reference, total: Number(data.total || bf.total), phone: bf.mpesa, start: 'waiting', ready: true, sig });
+        setPayOpen(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (data.retry && data.reference) {
-        setBooking({ kind: 'paying', reference: data.reference, total: Number(data.total || bf.total), phone: bf.mpesa, start: 'failed', note: data.error, ready: data.code !== 'payments_unavailable' });
-      } else if (data.code === 'already_booked') {
-        setBooking({ kind: 'none' });
+        setPay({ reference: data.reference, total: Number(data.total || bf.total), phone: bf.mpesa, start: 'failed', note: data.error, ready: data.code !== 'payments_unavailable', sig });
+        setPayOpen(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (data.code === 'party_booked') {
+        setPartyBooked({ bookerFirstName: data.booker, roomName: data.roomName });
+        setError(data.error);
       } else {
-        setBooking({ kind: 'failed', error: data.error || 'We could not start the room booking.' });
+        setError(data.error || 'We could not start the payment. Please try again.');
+        if (data.code === 'payments_unavailable') setError('Payments are unavailable right now, so a room cannot be booked and your RSVP has not been sent. Please try again later, or choose "No, thank you" for accommodation.');
       }
     } catch {
-      setBooking({ kind: 'failed', error: 'Connection problem while starting the room booking.' });
+      setError('Connection problem. Please try again.');
+    } finally {
+      setSending(false);
     }
   }
-  const retryBooking = () => {
-    const viewToken = result?.viewUrl?.split('/invitation/')[1];
-    if (viewToken && result) {
-      setBooking({ kind: 'none' });
-      void bookRoomFor(viewToken, result.email);
+
+  /** Step 2 (after payment, or straight away when no room is wanted): save the RSVP, then attach the paid booking to it. */
+  async function saveRsvp(linkRef: string | null) {
+    const payload = buildPayload();
+    const checked = parseSubmission(payload, maxParty);
+    if (!checked.ok) {
+      setError(checked.error);
+      focusField(checked.field);
+      return;
     }
-  };
+    setSending(true);
+    try {
+      const res = await fetch('/api/rsvp/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(25000) });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        const viewToken = (data as SubmitResult).viewUrl?.split('/invitation/')[1];
+        if (linkRef && viewToken) {
+          await fetch('/api/bookings/link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reference: linkRef, viewToken }) }).catch(() => {});
+          setLinkedRef(linkRef);
+        }
+        setResult({ ...(data as SubmitResult), email: checked.value.email });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (data.closed) {
+        setClosed(true);
+        return;
+      }
+      if (data.code === 'duplicate_email') setDuplicate(true);
+      setError((linkRef ? `Your payment (${linkRef}) was received, but your RSVP could not be saved: ` : '') + (data.error || 'Something went wrong. Please try again.') + (linkRef ? ' You will not be charged again: press the button again to finish.' : ''));
+      focusField(data.field);
+    } catch {
+      setError('This is taking too long or the connection dropped. Please check your connection and try again.' + (linkRef ? ` Your payment (${linkRef}) is safe; press the button again to finish.` : ''));
+    } finally {
+      setSending(false);
+    }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -181,38 +232,29 @@ export default function RsvpForm({ guest, stayRooms, paymentReady }: Props) {
         return;
       }
     }
-    const payload = buildPayload();
-    const checked = parseSubmission(payload, maxParty);
+    const checked = parseSubmission(buildPayload(), maxParty);
     if (!checked.ok) {
       setError(checked.error);
       focusField(checked.field);
       return;
     }
-
-    setSending(true);
-    try {
-      const res = await fetch('/api/rsvp/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(25000) });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok) {
-        setResult({ ...(data as SubmitResult), email: checked.value.email });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        // The RSVP is saved. Now book the room (if wanted). A booking problem never undoes the RSVP.
-        const viewToken = (data as SubmitResult).viewUrl?.split('/invitation/')[1];
-        if (bookRoom && viewToken) void bookRoomFor(viewToken, checked.value.email);
+    if (bookRoom && !paidRef) {
+      if (!paymentReady) {
+        setError('Payments are unavailable right now, so a room cannot be booked and your RSVP has not been sent. Please try again later, or choose "No, thank you" for accommodation.');
         return;
       }
-      if (data.closed) {
-        setClosed(true);
-        return;
-      }
-      if (data.code === 'duplicate_email') setDuplicate(true);
-      setError(data.error || 'Something went wrong. Please try again.');
-      focusField(data.field);
-    } catch {
-      setError('This is taking too long or the connection dropped. Please check your connection and try again.');
-    } finally {
-      setSending(false);
+      await startPayment();
+      return;
     }
+    await saveRsvp(bookRoom ? paidRef : null);
+  }
+
+  // The M-Pesa payment completed: now save the RSVP and link the room to it.
+  function onPaid() {
+    if (!pay) return;
+    setPaidRef(pay.reference);
+    setPayOpen(false);
+    void saveRsvp(pay.reference);
   }
 
   if (closed) {
@@ -227,24 +269,33 @@ export default function RsvpForm({ guest, stayRooms, paymentReady }: Props) {
   if (result) {
     return (
       <>
-        <Success result={result} />
-        {booking.kind !== 'none' && (
-          <div className="rsvp booking-form" style={{ marginTop: 24 }}>
-            <p className="notice ok"><b>RSVP confirmed.</b> Your room is not booked until the M-Pesa payment completes.</p>
-            {booking.kind === 'paying' ? (
-              <PaymentPanel reference={booking.reference} total={booking.total} phone={booking.phone} label={`${bf.chosen?.name ?? 'Room'} × ${bf.units}`} start={booking.start} note={booking.note} paymentReady={booking.ready && paymentReady} />
-            ) : (
-              <>
-                <p className="form-error" role="alert">{booking.error}</p>
-                <div className="btn-row">
-                  <button type="button" className="btn solid" onClick={retryBooking}>Try the room booking again</button>
-                  <a className="btn" href="/stay">Book on the Stay page</a>
-                </div>
-              </>
-            )}
-          </div>
+        {linkedRef && (
+          <p className="notice ok" style={{ marginBottom: 16 }}>
+            <b>Room paid.</b> Your booking reference is <b>{linkedRef}</b>. You can view it at any time on <a href={`/stay/booking/${linkedRef}`}>your booking page</a>.
+          </p>
         )}
+        <Success result={result} />
       </>
+    );
+  }
+
+  if (payOpen && pay) {
+    return (
+      <div className="rsvp booking-form">
+        <p className="notice">Your RSVP is saved as soon as your room payment completes.</p>
+        <PaymentPanel
+          reference={pay.reference}
+          total={pay.total}
+          phone={pay.phone}
+          label={`${bf.chosen?.name ?? 'Room'} × ${bf.units}`}
+          start={pay.start}
+          note={pay.note}
+          paymentReady={pay.ready && paymentReady}
+          onPaid={onPaid}
+          onBack={() => setPayOpen(false)}
+          backLabel="← Change my details"
+        />
+      </div>
     );
   }
 
@@ -373,7 +424,7 @@ export default function RsvpForm({ guest, stayRooms, paymentReady }: Props) {
                     <p className="rf-hint">{PARTY_RULE}</p>
                     {!paymentReady && <p className="notice" role="alert">Payments unavailable right now: you can still send your RSVP, but a room cannot be booked online until payments are back.</p>}
                     <BookingFields f={bf} rooms={stayRooms} picker identity={false} idPrefix="rsvp-stay" />
-                    <p className="rf-hint">Your room is held while you pay and confirmed once the M-Pesa payment completes. You pay right after sending your RSVP.</p>
+                    <p className="rf-hint">You pay for your room first; your RSVP is confirmed once the M-Pesa payment completes. {paidRef ? `Payment ${paidRef} already received.` : ''}</p>
                   </>
                 )}
               </div>
@@ -411,7 +462,7 @@ export default function RsvpForm({ guest, stayRooms, paymentReady }: Props) {
       )}
 
       <button className="btn solid rf-submit" type="submit" disabled={sending || attending === ''}>
-        {sending ? 'Sending…' : attending === 'no' ? 'Send my reply' : bookRoom ? 'Confirm RSVP & pay for my room' : 'Confirm my RSVP'}
+        {sending ? 'Sending…' : attending === 'no' ? 'Send my reply' : bookRoom && !paidRef ? 'Pay for my room & confirm RSVP' : 'Confirm my RSVP'}
       </button>
       <p className="rf-hint center">Please reply by {RSVP_DEADLINE_LABEL}. Your details are used only to organise the wedding.</p>
     </form>
