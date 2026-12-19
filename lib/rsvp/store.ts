@@ -56,6 +56,7 @@ export type ResponseRecord = {
   specialRequests: string | null;
   message: string | null;
   emailSentAt: string | null;
+  idempotencyKey: string | null;
   submittedAt: string;
   guests: GuestRecord[];
   stay: StayRecord | null;
@@ -63,7 +64,7 @@ export type ResponseRecord = {
 
 /** token_hash columns are never selected, so they cannot leak. */
 const COLUMNS =
-  'id,reference,qr_token,guest_id,full_name,email,whatsapp,attending,adults,children,dietary,accessibility,special_requests,message,email_sent_at,submitted_at,' +
+  'id,reference,qr_token,guest_id,full_name,email,whatsapp,attending,adults,children,dietary,accessibility,special_requests,message,email_sent_at,idempotency_key,submitted_at,' +
   'wedding_response_guests!response_id(id,position,full_name,category,dietary,is_primary,email,whatsapp,invited_response_id,checked_in_at,checked_in_by),' +
   'wedding_stay_requests(id,room_type,room_name,units,check_in,check_out,occupants_count,occupant_names,special_requests,unit_price,estimated_amount,status,status_updated_at)';
 
@@ -87,6 +88,7 @@ function toRecord(r: any): ResponseRecord {
     specialRequests: r.special_requests,
     message: r.message,
     emailSentAt: r.email_sent_at,
+    idempotencyKey: r.idempotency_key ?? null,
     submittedAt: r.submitted_at,
     guests: guests.map((g) => ({
       id: g.id,

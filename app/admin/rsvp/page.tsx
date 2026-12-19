@@ -49,6 +49,18 @@ export default async function RsvpDashboard() {
     /* bookings table unavailable */
   }
 
+  // Automatic WhatsApp confirmations already sent (columns from the newest migration; ignored until it has run).
+  const waSent: Record<string, string> = {};
+  try {
+    const { data } = await getAdminClient().from('wedding_responses').select('id,wa_confirmed_at,wa_booking_confirmed_at');
+    for (const r of (data ?? []) as { id: string; wa_confirmed_at: string | null; wa_booking_confirmed_at: string | null }[]) {
+      const at = r.wa_booking_confirmed_at || r.wa_confirmed_at;
+      if (at) waSent[r.id] = `${r.wa_booking_confirmed_at ? 'RSVP + room' : 'RSVP'} confirmation sent ${new Date(at).toLocaleString('en-GB', { timeZone: 'Africa/Nairobi', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+    }
+  } catch {
+    /* columns not there yet */
+  }
+
   const stats = computeStats(records, pendingInvites);
   const rooms = stayRooms();
 
@@ -96,7 +108,7 @@ export default async function RsvpDashboard() {
       </div>
       <div className="progress" aria-hidden="true"><i style={{ width: `${stats.checkin.percent}%` }} /></div>
 
-      <RsvpAdmin linked={linked} records={records} mode={status.mode} open={status.open} closesAt={status.closesAt} />
+      <RsvpAdmin waSent={waSent} linked={linked} records={records} mode={status.mode} open={status.open} closesAt={status.closesAt} />
     </>
   );
 }

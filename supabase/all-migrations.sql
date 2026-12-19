@@ -559,3 +559,9 @@ grant execute on function public.expire_stale_bookings(text) to service_role;
 grant execute on function public.reserve_booking(jsonb, integer) to service_role;
 grant execute on function public.renew_booking(text, integer) to service_role;
 grant execute on function public.settle_booking_payment(text, integer, boolean, integer, text, text) to service_role;
+-- Once-only markers for the automatic WhatsApp confirmations (no new table).
+-- Each is claimed atomically ("update ... where column is null") before a message is sent.
+alter table public.wedding_responses add column if not exists wa_confirmed_at timestamptz;
+alter table public.wedding_responses add column if not exists wa_booking_confirmed_at timestamptz;
+comment on column public.wedding_responses.wa_confirmed_at is 'When the automatic "RSVP confirmed" WhatsApp (no room) was sent. Null = not sent.';
+comment on column public.wedding_responses.wa_booking_confirmed_at is 'When the automatic "RSVP + room booking confirmed" WhatsApp was sent. Null = not sent.';

@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!b) return Response.json({ error: 'Invalid request.' }, { status: 400 });
 
-  const parsed = parseSubmission({ ...b, attending: true, stay: null, idempotencyKey: randomBytes(12).toString('hex') });
+  const parsed = parseSubmission({ ...b, attending: true, stay: null, idempotencyKey: `admin-${randomBytes(12).toString('hex')}` });
   if (!parsed.ok) return Response.json({ error: parsed.error, field: parsed.field }, { status: 400 });
 
   try {

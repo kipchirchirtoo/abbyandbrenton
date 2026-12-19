@@ -266,3 +266,9 @@ export async function startPayment(b: BookingRow, req: Request, phone?: string):
     return fail('Could not reach the M-Pesa gateway. Please try again in a moment.');
   }
 }
+
+/** The confirmed (paid) room booking linked to an RSVP, if any. */
+export async function paidBookingForResponse(responseId: string): Promise<BookingRow | null> {
+  const { data } = await getAdminClient().from('wedding_bookings').select('*').eq('response_id', responseId).eq('status', 'paid').order('paid_at', { ascending: false }).limit(1);
+  return ((data ?? [])[0] as BookingRow | undefined) ?? null;
+}

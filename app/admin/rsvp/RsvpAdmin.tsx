@@ -7,7 +7,7 @@ import type { RsvpMode } from '@/lib/rsvp/config';
 import { GenerateInvitation, InvitationPanel, InviteCompanion } from './AdminInvite';
 
 export type LinkedBooking = { reference: string; status: string; roomName: string; rooms: number; total: number; note: string | null; noRoom: boolean };
-type Props = { records: ResponseRecord[]; linked: Record<string, LinkedBooking>; mode: RsvpMode; open: boolean; closesAt: number };
+type Props = { records: ResponseRecord[]; linked: Record<string, LinkedBooking>; waSent: Record<string, string>; mode: RsvpMode; open: boolean; closesAt: number };
 const bookingPill: Record<string, string> = { paid: 'accepted', pending: 'pending', review: 'sent', failed: 'declined', cancelled: 'revoked' };
 
 const fmtDateTime = (iso: string) => new Date(iso).toLocaleString('en-GB', { timeZone: 'Africa/Nairobi', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -22,7 +22,7 @@ function matches(r: ResponseRecord, q: string) {
   return hay.includes(needle) || (digits.length >= 4 && r.whatsapp.replace(/\D/g, '').includes(digits));
 }
 
-export default function RsvpAdmin({ records, linked, mode, open, closesAt }: Props) {
+export default function RsvpAdmin({ records, linked, waSent, mode, open, closesAt }: Props) {
   const router = useRouter();
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
@@ -79,29 +79,6 @@ export default function RsvpAdmin({ records, linked, mode, open, closesAt }: Pro
     }
   }
 
-  /** Sends the WhatsApp invitation to every attending guest in the current list (use the filter/search first), one by one. */
-  async function whatsappAll() {
-    const targets = shown.filter((r) => r.attending && r.whatsapp.replace(/\D/g, '').length >= 8);
-    if (targets.length === 0) { setMsg({ ok: false, text: 'No attending guests with a WhatsApp number in this list.' }); return; }
-    if (!confirm(`Send the WhatsApp invitation to ${targets.length} guest${targets.length === 1 ? '' : 's'} now? Each one gets a new private link, and any link sent earlier to them stops working.`)) return;
-    setBusy('wa-all');
-    setMsg(null);
-    let sent = 0;
-    const failed: string[] = [];
-    for (const r of targets) {
-      try {
-        const res = await fetch('/api/admin/rsvp/whatsapp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ responseId: r.id }) });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok) sent++;
-        else if (res.status === 503) { setMsg({ ok: false, text: data.error || 'WhatsApp is not connected yet.' }); setBusy(''); return; }
-        else failed.push(`${r.fullName} (${data.error || 'failed'})`);
-      } catch {
-        failed.push(`${r.fullName} (network)`);
-      }
-    }
-    setMsg({ ok: failed.length === 0, text: `WhatsApp sent to ${sent} of ${targets.length}.${failed.length ? ` Failed: ${failed.slice(0, 4).join('; ')}${failed.length > 4 ? ` and ${failed.length - 4} more` : ''}.` : ''}` });
-    setBusy('');
-  }
 
   const closesLabel = new Date(closesAt).toLocaleString('en-GB', { timeZone: 'Africa/Nairobi', dateStyle: 'long', timeStyle: 'medium' });
 
@@ -145,7 +122,6 @@ export default function RsvpAdmin({ records, linked, mode, open, closesAt }: Pro
             </select>
             <a className="btn" href="/api/admin/rsvp/export">Export CSV</a>
             <a className="btn solid" href="/api/admin/rsvp/export-pdf">Export PDF</a>
-            <button type="button" className="btn solid" onClick={whatsappAll} disabled={busy !== ''}>{busy === 'wa-all' ? 'Sending on WhatsApp…' : 'WhatsApp invitations to all'}</button>
             <a className="btn" href="/admin/rsvp/print" target="_blank" rel="noopener">Print check-in list</a>
           </div>
         </div>
@@ -170,7 +146,7 @@ export default function RsvpAdmin({ records, linked, mode, open, closesAt }: Pro
                       ))}
                       {r.message && <><br /><small className="row-message">💬 “{r.message.length > 90 ? r.message.slice(0, 90) + '…' : r.message}”</small></>}
                     </td>
-                    <td><a href={`mailto:${r.email}`}>{r.email}</a><br /><a href={`https://wa.me/${r.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">{r.whatsapp}</a></td>
+                    <td><a href={`mailto:${r.email}`}>{r.email}</a><br /><a href={`https://wa.me/${r.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">{r.whatsapp}</a>{waSent[r.id] && <><br /><small className="hint">WhatsApp: {waSent[r.id]}</small></>}</td>
                     <td><span className={`pill ${r.attending ? 'accepted' : 'declined'}`}>{r.attending ? 'Attending' : 'Declined'}</span></td>
                     <td>{r.attending ? <>{r.adults + r.children}<br /><small>{r.adults}A{r.children ? ` · ${r.children}C` : ''}</small></> : '—'}</td>
                     <td>

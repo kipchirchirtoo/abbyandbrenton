@@ -3,6 +3,8 @@ import { getResponseByViewToken, markEmailSent } from '@/lib/rsvp/store';
 import { siteOrigin } from '@/lib/rsvp/qr';
 import { readPdfBase64 } from '@/lib/rsvp/pdf-upload';
 import { sendRsvpEmail } from '@/lib/email/rsvp-invitation';
+import { autoSendConfirmation } from '@/lib/whatsapp';
+import { paidBookingForResponse } from '@/lib/bookings';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,5 +32,14 @@ export async function POST(req: Request) {
   const site = siteOrigin(req);
   const status = await sendRsvpEmail(record, { viewUrl: `${site}/invitation/${token}`, qrImageUrl: `${site}/api/qr/${record.qrToken}`, kind: 'pdf', pdfBase64: pdf });
   if (status === 'sent') await markEmailSent(record.id, 'link').catch(() => {});
-  return json({ status });
+
+  // Automatic WhatsApp confirmation with this same PDF: only for an RSVP made in the last 15 minutes (so opening an old
+  // link can never message anyone), and at most once per RSVP (claimed in the database).
+  let whatsapp: string = 'skipped';
+  if (Date.now() - Date.parse(record.submittedAt) < 15 * 60_000) {
+    const booking = await paidBookingForResponse(record.id).catch(() => null);
+    const out = await autoSendConfirmation(record, `${site}/invitation/${token}`, pdf, booking).catch(() => null);
+    whatsapp = out ? (out.ok ? 'sent' : out.reason) : 'failed';
+  }
+  return json({ status, whatsapp });
 }

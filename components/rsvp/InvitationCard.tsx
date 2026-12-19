@@ -198,6 +198,7 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
         const res = await fetch('/api/rsvp/email-pdf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: emailPdfToken, pdf }) });
         const data = await res.json().catch(() => ({}));
         if (data.status === 'sent') setNote('Your invitation PDF has also been emailed to you.');
+        if (data.whatsapp === 'sent') setNote((n) => (n ? n + ' ' : '') + 'We have also sent it to you on WhatsApp.');
       } catch {
         /* the guest still has the card on screen and can download it */
       }
@@ -259,10 +260,12 @@ export default function InvitationCard({ card, viewUrl, emailPdfToken, admin }: 
     setNote('');
     setBusy('wa');
     try {
-      const res = await fetch('/api/admin/rsvp/whatsapp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ responseId: admin.responseId }) });
+      setNote('Building this guest’s invitation PDF…');
+      const pdf = await pdfBase64();
+      const res = await fetch('/api/admin/rsvp/whatsapp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ responseId: admin.responseId, pdf }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'failed');
-      setNote(`Invitation sent on WhatsApp to ${data.to}. Any link sent earlier no longer works.`);
+      setNote(`Sent on WhatsApp to ${data.to} using template “${data.template}” (message id ${data.id ?? 'n/a'}). Any link sent earlier no longer works.`);
     } catch (e) {
       setNote(e instanceof Error && e.message !== 'failed' ? e.message : 'Could not send on WhatsApp.');
     } finally {
