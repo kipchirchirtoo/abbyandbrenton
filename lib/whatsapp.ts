@@ -31,12 +31,13 @@ export async function sendInvitationWhatsApp(to: string, viewUrl: string, origin
         type: 'template',
         template: {
           name: process.env.WHATSAPP_TEMPLATE_NAME || 'wedding_invitation',
-          language: { code: process.env.WHATSAPP_TEMPLATE_LANG || 'en' },
+          // The approved template is in language "en" (not en_US). Fixed here on purpose: a stale env value caused error #132001.
+          language: { code: 'en' },
           components: [
             // The approved template has a PDF (document) header: every send must include it or Meta rejects the message.
             {
               type: 'header',
-              parameters: [{ type: 'document', document: { link: `${(origin || process.env.NEXT_PUBLIC_SITE_URL || 'https://abigaelandbrenton.vercel.app').replace(/\/$/, '')}/Abigael-Brenton-Invitation.pdf`, filename: 'Abigael-Brenton-Wedding-Invitation.pdf' } }],
+              parameters: [{ type: 'document', document: { link: `${(origin || process.env.NEXT_PUBLIC_SITE_URL || 'https://abigaelandbrenton.vercel.app').replace(/\/$/, '')}/Abigael-Brenton-Invitation.pdf`, filename: 'Abigael & Brenton - Wedding Invitation.pdf' } }],
             },
             { type: 'body', parameters: [{ type: 'text', text: viewUrl }] },
           ],
